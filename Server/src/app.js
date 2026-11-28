@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import verifyOrigin from "./middleware/verifyOrigin.js";
 
 // Importing routes
 import healthRoutes from "./routes/health.routes.js";
@@ -30,6 +31,7 @@ app.use(express.json());
 
 // Parse incoming cookies
 app.use(cookieParser());
+app.use(verifyOrigin);
 
 // API routes
 app.use("/api", healthRoutes);

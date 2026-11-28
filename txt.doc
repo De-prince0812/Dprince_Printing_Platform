@@ -1,0 +1,32 @@
+DPrince Platform Authentication Decision — Confirmed
+
+Users will log in using their email address and password.
+
+Email and phone number are both required during registration.
+
+Both email and phone number must be unique.
+
+Email will be normalized to lowercase before storage and login comparison.
+
+Passwords must be securely hashed using bcrypt.
+
+Password recovery will use email-based password reset.
+
+Public registration automatically assigns the Customer role.
+
+Only Admin can create staff accounts and assign staff roles.
+
+Users must never be able to assign themselves staff permissions.
+
+Please incorporate this decision into Blueprint v1.2 as an approved authentication requirement. Do not change other approved requirements.
+
+
+
+
+
+this is th first Customer I create on with the backend 
+
+  "name": "Olagunju Fawas",
+  "email": "Olagunjufawas@gmail.com",
+  "phone": "08012345678",
+  "password": "TestPassword123"
