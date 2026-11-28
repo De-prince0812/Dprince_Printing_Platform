@@ -7,6 +7,7 @@ import {
  } from "../controllers/auth.controller.js";
 
  import authenticate from "../../../middleware/authenticate.js";
+ import authorizeRoles from "../../../middleware/authorizeRoles.js";
 
 const router = express.Router();
 
@@ -19,6 +20,5 @@ router.use(authenticate);
 
 // Protected route to get the current authenticated user's information
 router.get("/me", authenticate, getCurrentUser);
-
 
 export default router;
