@@ -4,6 +4,16 @@ import Business from "../../businesses/models/business.model.js";
 import normalizePhone from "../../../utils/normalizePhone.js";
 import jwt from "jsonwebtoken";
 
+// Define a constant for the cookie name
+const COOKIE_NAME = "dprince_token";
+
+const getBaseCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+});
+
 
 // User registration controller
 export const registerCustomer = async (req, res, next) => {
@@ -167,9 +177,7 @@ export const loginUser = async (req, res, next) => {
 
     // 7. Store JWT in an HTTP-only cookie
     res.cookie("dprince_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      ...getBaseCookieOptions(),
       maxAge: 3 * 24 * 60 * 60 * 1000,
       path: "/",
     });
@@ -205,4 +213,15 @@ export const getCurrentUser = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+
+// Controller to log out the user by clearing the authentication cookie
+export const logoutUser = (req, res) => {
+  res.clearCookie(COOKIE_NAME, getBaseCookieOptions());
+
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
 };
