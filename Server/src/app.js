@@ -1,18 +1,43 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
+
+// Importing routes
+import healthRoutes from "./routes/health.routes.js";
+import authRoutes from "./modules/users/routes/auth.routes.js";
+
+// Importing the error handler middleware
+import errorHandler from "./middleware/errorHandler.js";
+import notFound from "./middleware/notFound.js";
+
 
 const app = express();
 
+// Security headers
 app.use(helmet());
-app.use(cors());
+
+//Allow requests from the Next.js frontend
+app.use(
+    cors({
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    credentials: true,
+    })
+);
+
+// Parse incoming JSON requests
 app.use(express.json());
 
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "DPrince API is running successfully"
-  });
-});
+// Parse incoming cookies
+app.use(cookieParser());
+
+// API routes
+app.use("/api", healthRoutes);
+app.use("/api/auth", authRoutes);
+
+
+// Error handling middleware
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
