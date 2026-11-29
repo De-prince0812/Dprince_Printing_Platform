@@ -9,6 +9,7 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./modules/users/routes/auth.routes.js";
 import auditRoutes from "./modules/audit/routes/audit.routes.js";
 import accountRoutes from "./modules/users/routes/account.routes.js";
+import notificationRoutes from "./modules/notifications/routes/notification.routes.js";
 
 // Importing the error handler middleware
 import errorHandler from "./middleware/errorHandler.js";
@@ -41,6 +42,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/audit", auditRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api/account", accountRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 
 // Error handling middleware

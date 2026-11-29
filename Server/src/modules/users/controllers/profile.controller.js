@@ -3,6 +3,8 @@ import User from "../models/user.model.js";
 import normalizePhone from "../../../utils/normalizePhone.js";
 import { recordAudit } from "../../audit/audit.service.js";
 import { AUDIT_ACTIONS } from "../../audit/auditActions.js";
+import { createNotification } from "../../notifications/notification.service.js";
+import { NOTIFICATION_TYPES } from "../../notifications/notificationTypes.js";
 
 const MIN_NAME = 2;
 const MAX_NAME = 80;
@@ -101,6 +103,18 @@ export const updateProfile = async (req, res, next) => {
         session,
       });
 
+      if (changes.phone) {
+        await createNotification({
+          userId: user._id,
+          businessId: user.businessId,
+          type: NOTIFICATION_TYPES.PHONE_CHANGED,
+          title: "Phone number changed",
+          message:
+            "The phone number on your account was changed. If this was not you, please contact us Immediately.",
+          session,
+        });
+      }
+
       outcome = { user, changed: true };
     });
   } catch (error) {
@@ -168,6 +182,18 @@ export const changePassword = async (req, res, next) => {
         reason: "Customer changed their own password",
         session,
       });
+
+       await createNotification({
+        userId: user._id,
+        businessId: user.businessId,
+        type: NOTIFICATION_TYPES.PASSWORD_CHANGED,
+        title: "Password changed",
+        message:
+          "The password on your account was changed. If this was not you, please contact us immediately.",
+        session,
+      });
+
+
     });
   } catch (error) {
     if (error instanceof RequestError) {
