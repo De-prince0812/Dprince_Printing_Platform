@@ -11,7 +11,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40">
       {/* Slim top bar */}
-      <div className="bg-navy text-xs text-white">
+      {/* <div className="bg-navy text-xs text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5">
           <p>{site.hoursShort}</p>
           <p className="flex gap-4">
@@ -22,7 +22,7 @@ export function SiteHeader() {
             ))}
           </p>
         </div>
-      </div>
+      </div> */}
 
       {/* Main navigation */}
       <nav className="border-b border-zinc-200 bg-white">
