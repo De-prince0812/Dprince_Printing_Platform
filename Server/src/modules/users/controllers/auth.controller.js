@@ -4,6 +4,7 @@ import Business from "../../businesses/models/business.model.js";
 import normalizePhone from "../../../utils/normalizePhone.js";
 import jwt from "jsonwebtoken";
 
+
 // Define a constant for the cookie name
 const COOKIE_NAME = "dprince_token";
 

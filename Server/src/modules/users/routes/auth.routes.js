@@ -14,7 +14,6 @@ const router = express.Router();
 // Public routes for user registration and login
 router.post("/register", registerCustomer);
 router.post("/login", loginLimiter, loginUser);
-router.post("/login", loginUser);
 router.post("/logout", logoutUser);
 
 router.use(authenticate);
