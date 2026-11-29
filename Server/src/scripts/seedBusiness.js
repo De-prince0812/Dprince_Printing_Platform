@@ -25,7 +25,7 @@ const seedBusiness = async () => {
       }
     );
 
-    console.log("DPrince business record is ready:");
+    console.log("DPrince business record is ready:Business seeding completed successfully.");
     console.log({
       id: business._id,
       name: business.name,
