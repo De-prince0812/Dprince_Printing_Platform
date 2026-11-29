@@ -78,7 +78,7 @@ export const registerCustomer = async (req, res, next) => {
 
     // 7. Find the DPrince business
     const business = await Business.findOne({
-      slug: "dprince_printing_services",
+      slug: "dprince-printing-services",
       isActive: true,
     });
 

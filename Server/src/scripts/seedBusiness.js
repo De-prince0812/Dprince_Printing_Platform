@@ -11,11 +11,11 @@ const seedBusiness = async () => {
 
     // Check if the business already exists, if not, create it
     const business = await Business.findOneAndUpdate(
-      { slug: "dprince_printing_services" },
+      { slug: "dprince-printing-services" },
       {
         $setOnInsert: {
-          name: "DPrince_Printing_Services",
-          slug: "dprince_printing_services",
+          name: "DPrince Printing Services",
+          slug: "dprince-printing-services",
           isActive: true,
         },
       },
