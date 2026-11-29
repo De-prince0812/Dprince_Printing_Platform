@@ -2,6 +2,18 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
+
+// Address schema definition
+const addressSchema = new mongoose.Schema({
+  label: { type: String, required: true, trim: true, maxlength: 30 },
+  street: { type: String, required: true, trim: true, maxlength: 200 },
+  landmark: { type: String, trim: true, maxlength: 200, default: "" },
+  city: { type: String, required: true, trim: true, maxlength: 80 },
+  state: { type: String, required: true, trim: true, maxlength: 80 },
+  isDefault: { type: Boolean, default: false },
+});
+
+// User schema definition
 const userSchema = new mongoose.Schema(
   {
     businessId: {
@@ -57,8 +69,12 @@ const userSchema = new mongoose.Schema(
     },
 
     savedAddresses: {
-      type: [String],
+      type: [addressSchema],
       default: [],
+      validate: {
+        validator: (addresses) => addresses.length <= 6,
+        message: "You can save up to 6 addresses.",
+      },
     },
 
     isActive: {
