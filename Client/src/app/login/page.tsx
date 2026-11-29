@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { FormEvent, SubmitEvent } from "react";
+import type { SubmitEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
+import { AuthShell } from "@/components/auth-shell";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
-// This is the login page component. It provides a form for users to log in with their email and password.
+const inputClass =
+  "mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-zinc-500";
+
 export default function LoginPage() {
   const router = useRouter();
   const { status, login } = useSession();
@@ -56,64 +59,61 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-100 px-4 py-10">
-      <div className="w-full max-w-sm rounded-lg bg-white p-6 text-zinc-900 shadow">
-        <h1 className="text-2xl font-semibold">Log in</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Welcome back to DPrince Printing Services.
-        </p>
-
-        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded border border-zinc-300 px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded border border-zinc-300 px-3 py-2"
-            />
-          </div>
-
-          {error && (
-            <p role="alert" className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60"
-          >
-            {submitting ? "Logging in..." : "Log in"}
-          </button>
-        </form>
-
-        <p className="mt-4 text-sm text-zinc-600">
-          No account yet?{" "}
-          <Link href="/register" className="font-medium text-zinc-900 underline">
-            Register
+    <AuthShell
+      title="Log in"
+      subtitle="Please enter your details"
+      footer={
+        <>
+          Are you new?{" "}
+          <Link href="/register" className="font-semibold text-zinc-900 underline">
+            Create an account
           </Link>
-        </p>
-      </div>
-    </main>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div>
+          <label htmlFor="email" className="block text-xs text-zinc-500">
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className="block text-xs text-zinc-500">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-lg bg-zinc-800 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+        >
+          {submitting ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
