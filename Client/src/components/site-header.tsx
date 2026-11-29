@@ -1,0 +1,74 @@
+"use client";
+
+import Link from "next/link";
+import { useSession } from "@/components/session-provider";
+import { Wordmark } from "@/components/wordmark";
+import { site } from "@/content/site";
+
+export function SiteHeader() {
+  const { status } = useSession();
+
+  return (
+    <header className="sticky top-0 z-40">
+      {/* Slim top bar */}
+      <div className="bg-navy text-xs text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-1.5">
+          <p>{site.hoursShort}</p>
+          <p className="flex gap-4">
+            {site.phones.map((phone) => (
+              <a key={phone.href} href={phone.href} className="hover:underline">
+                {phone.display}
+              </a>
+            ))}
+          </p>
+        </div>
+      </div>
+
+      {/* Main navigation */}
+      <nav className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <Link href="/" aria-label={`${site.name} home`}>
+            <Wordmark />
+          </Link>
+
+          <ul className="hidden items-center gap-6 text-sm font-medium text-zinc-700 md:flex">
+            {site.navLinks.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className="hover:text-brand">
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          {/* Reserved width, so the layout does not jump when the session loads */}
+          <div className="flex min-h-10 min-w-[11rem] items-center justify-end gap-2">
+            {status === "authenticated" ? (
+              <Link
+                href="/account"
+                className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+              >
+                My account
+              </Link>
+            ) : status === "loading" ? null : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-md px-3 py-2 text-sm font-semibold text-ink hover:text-brand"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+    </header>
+  );
+}
