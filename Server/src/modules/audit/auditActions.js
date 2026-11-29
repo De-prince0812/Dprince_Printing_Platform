@@ -8,6 +8,8 @@ export const AUDIT_ACTIONS = {
   STAFF_ROLES_CHANGED: "staff.roles_changed",
   CUSTOMER_SUSPENDED: "customer.suspended",
   CUSTOMER_REACTIVATED: "customer.reactivated",
+  CUSTOMER_PROFILE_UPDATED: "customer.profile_updated",
+  CUSTOMER_PASSWORD_CHANGED: "customer.password_changed",
 };
 
 export const AUDIT_TARGET_TYPES = ["User", "Business"];

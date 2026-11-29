@@ -1,4 +1,5 @@
 import AuditLog from "../models/auditLog.model.js";
+import { AUDIT_ACTIONS } from "../auditActions.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -15,6 +16,15 @@ export const listAuditLogs = async (req, res, next) => {
     // Only this Admin's business.
     const filter = { businessId: req.user.businessId };
 
+    if (req.query.action !== undefined) {
+      if (!Object.values(AUDIT_ACTIONS).includes(req.query.action)) {
+        return res.status(400).json({
+          success: false,
+          message: "Unknown audit action filter.",
+        });
+      }
+      filter.action = req.query.action;
+    }
     const [entries, total] = await Promise.all([
       AuditLog.find(filter)
         .sort({ createdAt: -1, _id: -1 }) // newest first; _id breaks ties

@@ -1,0 +1,185 @@
+import mongoose from "mongoose";
+import User from "../models/user.model.js";
+import normalizePhone from "../../../utils/normalizePhone.js";
+import { recordAudit } from "../../audit/audit.service.js";
+import { AUDIT_ACTIONS } from "../../audit/auditActions.js";
+
+const MIN_NAME = 2;
+const MAX_NAME = 80;
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 72;
+
+// An error we choose to show the customer, with its HTTP status.
+class RequestError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const bad = (res, message) =>
+  res.status(400).json({ success: false, message });
+
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  phone: user.phone,
+  roles: user.roles,
+  businessId: user.businessId,
+});
+
+export const updateProfile = async (req, res, next) => {
+  const body = req.body ?? {};
+  let newName;
+  let newPhone;
+
+  // 1. Check the input before opening a transaction.
+  if (body.name !== undefined) {
+    if (typeof body.name !== "string") return bad(res, "The name must be text.");
+    newName = body.name.trim();
+    if (newName.length < MIN_NAME || newName.length > MAX_NAME) {
+      return bad(res, `The name must be between ${MIN_NAME} and ${MAX_NAME} characters.`);
+    }
+  }
+
+  if (body.phone !== undefined) {
+    if (typeof body.phone !== "string") return bad(res, "The phone number must be text.");
+    try {
+      newPhone = normalizePhone(body.phone);
+    } catch (error) {
+      return bad(res, error.message);
+    }
+  }
+
+  if (newName === undefined && newPhone === undefined) {
+    return bad(res, "Please provide a name or a phone number to update.");
+  }
+
+  // 2. Save the change and its audit entry together, or not at all.
+  const session = await mongoose.startSession();
+  let outcome;
+
+  try {
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.user.id).session(session);
+      if (!user) throw new RequestError("User account not found.", 404);
+
+      // Record only what really changed.
+      const changes = {};
+      if (newName !== undefined && newName !== user.name) {
+        changes.name = { from: user.name, to: newName };
+      }
+      if (newPhone !== undefined && newPhone !== user.phone) {
+        changes.phone = { from: user.phone, to: newPhone };
+      }
+
+      if (Object.keys(changes).length === 0) {
+        outcome = { user, changed: false };
+        return;
+      }
+
+      if (changes.phone) {
+        const taken = await User.exists({
+          phone: newPhone,
+          _id: { $ne: user._id },
+        }).session(session);
+        if (taken) throw new RequestError("That phone number is already in use.", 409);
+      }
+
+      if (changes.name) user.name = newName;
+      if (changes.phone) user.phone = newPhone;
+      await user.save({ session });
+
+      await recordAudit({
+        actor: req.user,
+        action: AUDIT_ACTIONS.CUSTOMER_PROFILE_UPDATED,
+        targetType: "User",
+        targetId: user._id,
+        changes,
+        reason: "Customer updated their own profile",
+        session,
+      });
+
+      outcome = { user, changed: true };
+    });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
+    // Two requests with the same new phone at the same moment.
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "That phone number is already in use.",
+      });
+    }
+    return next(error);
+  } finally {
+    await session.endSession();
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: outcome.changed ? "Profile updated successfully" : "No changes made",
+    data: publicUser(outcome.user),
+  });
+};
+
+export const changePassword = async (req, res, next) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+
+  if (
+    typeof currentPassword !== "string" ||
+    typeof newPassword !== "string" ||
+    !currentPassword ||
+    !newPassword
+  ) {
+    return bad(res, "Please provide your current password and a new password.");
+  }
+  if (newPassword.length < MIN_PASSWORD || newPassword.length > MAX_PASSWORD) {
+    return bad(res, `Your new password must be between ${MIN_PASSWORD} and ${MAX_PASSWORD} characters.`);
+  }
+  if (newPassword === currentPassword) {
+    return bad(res, "Your new password must be different from your current one.");
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.user.id)
+        .select("+password")
+        .session(session);
+      if (!user) throw new RequestError("User account not found.", 404);
+
+      const matches = await user.comparePassword(currentPassword);
+      if (!matches) throw new RequestError("Your current password is incorrect.");
+
+      user.password = newPassword; // the model hashes it on save
+      await user.save({ session });
+
+      // No password, old or new, goes into the audit entry.
+      await recordAudit({
+        actor: req.user,
+        action: AUDIT_ACTIONS.CUSTOMER_PASSWORD_CHANGED,
+        targetType: "User",
+        targetId: user._id,
+        reason: "Customer changed their own password",
+        session,
+      });
+    });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
+    return next(error);
+  } finally {
+    await session.endSession();
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Password changed successfully",
+  });
+};

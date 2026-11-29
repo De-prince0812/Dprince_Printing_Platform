@@ -1,5 +1,6 @@
 import { rateLimit } from "express-rate-limit";
 
+// Rate limiter for login attempts to prevent brute-force attacks
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 10, // attempts per IP in that window
@@ -8,5 +9,19 @@ export const loginLimiter = rateLimit({
   message: {
     success: false,
     message: "Too many login attempts. Please try again in 15 minutes.",
+  },
+});
+
+// Rate limiter for password reset attempts to prevent abuse
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 6, // failed attempts per customer in that window
+  skipSuccessfulRequests: true, // only failures count
+  keyGenerator: (req) => String(req.user?.id ?? "anonymous"),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many attempts. Please try again in 15 minutes.",
   },
 });
