@@ -7,11 +7,13 @@ import {
  } from "../controllers/auth.controller.js";
 
  import authenticate from "../../../middleware/authenticate.js";
+ import { loginLimiter } from "../../../middleware/rateLimiters.js";
 
 const router = express.Router();
 
 // Public routes for user registration and login
 router.post("/register", registerCustomer);
+router.post("/login", loginLimiter, loginUser);
 router.post("/login", loginUser);
 router.post("/logout", logoutUser);
 
