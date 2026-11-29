@@ -7,6 +7,7 @@ import verifyOrigin from "./middleware/verifyOrigin.js";
 // Importing routes
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./modules/users/routes/auth.routes.js";
+import auditRoutes from "./modules/audit/routes/audit.routes.js";
 
 // Importing the error handler middleware
 import errorHandler from "./middleware/errorHandler.js";
@@ -36,6 +37,8 @@ app.use(verifyOrigin);
 // API routes
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/audit", auditRoutes);
+app.use("/api/audit-logs", auditRoutes);
 
 
 // Error handling middleware
