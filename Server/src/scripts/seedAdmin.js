@@ -3,6 +3,8 @@ import connectDB from "../config/database.js";
 import Business from "../modules/businesses/models/business.model.js";
 import User from "../modules/users/models/user.model.js";
 import normalizePhone from "../utils/normalizePhone.js";
+import { recordAudit } from "../modules/audit/audit.service.js";
+import { AUDIT_ACTIONS } from "../modules/audit/auditActions.js";
 
 dotenv.config();
 
@@ -67,6 +69,18 @@ const seedAdmin = async () => {
       phone,
       password,
       roles: ["admin"],
+    });
+
+    // 4. Record the creation in the audit log.
+
+    await recordAudit({
+      actor: null, // the setup script, not a logged-in user
+      businessId: business._id,
+      action: AUDIT_ACTIONS.STAFF_CREATED,
+      targetType: "User",
+      targetId: admin._id,
+      changes: { changes: { roles: ["admin"], email: admin.email } },
+      reason: "Initial Admin account created via setup script.",
     });
 
     console.log("Admin account created successfully: Admin seeding completed.");
