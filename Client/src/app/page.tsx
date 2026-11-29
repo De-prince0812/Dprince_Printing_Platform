@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { PhotoPlaceholder } from "@/components/photo-placeholder";
-import { site, services, priceExamples, steps, reasons } from "@/content/site";
+import { SiteFooter } from "@/components/site-footer";
+import { site, services, priceExamples, steps, reasons, gallery } from "@/content/site";
 
+// This is the home page of the DPrince Printing Services website. It includes sections for the hero, services, pricing examples, how it works, why choose DPrince, and a gallery of photos.
+const galleryLayout = {
+  big: "col-span-2 row-span-2",
+  small: "",
+  wide: "col-span-2",
+} as const;
+
+// The Home component renders the main content of the home page, including the hero section, services offered, pricing examples, how it works, why choose DPrince, and a gallery of photos.
 export default function Home() {
   return (
     <>
@@ -158,7 +167,94 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* recent jobs */}
+        <section id="work" className="bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+            <h2 className="font-heading text-3xl font-bold text-ink">
+              Recent work
+            </h2>
+
+            <div className="mt-6 grid auto-rows-[140px] grid-cols-2 gap-3 md:auto-rows-[170px] md:grid-cols-4">
+              {gallery.map((item) => (
+                <div key={item.label} className={galleryLayout[item.layout]}>
+                  <PhotoPlaceholder label={item.label} className="h-full w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Call to action */}
+        <section className="bg-navy text-white">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-4 py-10 md:flex-row md:items-center md:py-12">
+            <div>
+              <h2 className="font-heading text-3xl font-bold">Ready to print?</h2>
+              <p className="mt-2 max-w-xl text-white/75">
+                Create an account to start your order, or call us on{" "}
+                {site.phones[0].display}.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/register"
+                className="rounded-md bg-accent px-5 py-3 text-sm font-semibold text-navy hover:brightness-95"
+              >
+                Create an account
+              </Link>
+              <a
+                href={site.phones[0].href}
+                className="rounded-md border border-white/40 px-5 py-3 text-sm font-semibold hover:border-white"
+              >
+                Call us
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Visit us */}
+        {/* Visit us */}
+        <section id="visit" className="bg-paper">
+          <div className="mx-auto max-w-4xl px-4 py-10 text-center md:py-14">
+            <h2 className="font-heading text-3xl font-bold text-ink">
+              Visit us
+            </h2>
+
+            <dl className="mt-8 grid gap-6 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold text-ink">Address</dt>
+                <dd className="mt-1 text-zinc-600">{site.address}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink">Opening hours</dt>
+                <dd className="mt-1 text-zinc-600">{site.hours}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink">Phone</dt>
+                <dd className="mt-1 text-zinc-600">
+                  {site.phones.map((phone, index) => (
+                    <span key={phone.href}>
+                      {index > 0 && " / "}
+                      <a href={phone.href} className="text-brand hover:underline">
+                        {phone.display}
+                      </a>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-ink">Email</dt>
+                <dd className="mt-1 text-zinc-600">
+                  <a href={`mailto:${site.email}`} className="text-brand hover:underline">
+                    {site.email}
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

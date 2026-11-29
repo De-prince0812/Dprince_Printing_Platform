@@ -6,7 +6,6 @@ export const site = {
   description:
     "DPrince Printing Services is a printing and branding Company in Ibadan. We specialize in quality printing, customized branding, promotional materials and personalized gift items for individuals, businesses and organizations. Our goal is to bring our customers' ideas to life through quality products and friendly, reliable service.",
   address,
-  directionsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
   email: "dprincedigitalcraft@gmail.com",
   hours: "Monday to Saturday, 9am to 6pm",
   hoursShort: "Mon to Sat, 9am to 6pm",
@@ -42,6 +41,8 @@ export const services = [
       "Business cards",
       "Customized nylon",
       "Signages and billboards",
+      "Branded t-shirts",
+      "Branded face-caps",
     ],
   },
   {
@@ -120,3 +121,13 @@ export const reasons = [
     text: "One place to talk to us, send your artwork and follow your order.",
   },
 ];
+// Gallery slots. Replace each label with a real photo when you have approved ones.
+export const gallery = [
+  { label: "Gallery photo 1", layout: "big" },
+  { label: "Gallery photo 2", layout: "small" },
+  { label: "Gallery photo 3", layout: "small" },
+  { label: "Gallery photo 4", layout: "small" },
+  { label: "Gallery photo 5", layout: "small" },
+  { label: "Gallery photo 6", layout: "wide" },
+  { label: "Gallery photo 7", layout: "wide" },
+] as const;
