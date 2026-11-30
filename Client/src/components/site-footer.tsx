@@ -20,7 +20,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm text-white/80">
             {site.navLinks.map((link) => (
               <li key={link.href}>
-                <Link href= {link.href} className="hover:text-white">
+                <Link href={link.href} className="hover:text-white">
                   {link.label}
                 </Link>
               </li>

@@ -6,6 +6,7 @@ import { useSession } from "@/components/session-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProfileCard } from "@/components/account/profile-card";
+import { PasswordCard } from "@/components/account/password-card";
 
 export default function AccountPage() {
   const router = useRouter();
@@ -60,6 +61,7 @@ export default function AccountPage() {
         )}
 
         <ProfileCard />
+        <PasswordCard />
         {/* Password and addresses sections come in the next steps. */}
       </div>
     );
