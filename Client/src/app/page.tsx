@@ -213,7 +213,6 @@ export default function Home() {
         </section>
 
         {/* Visit us */}
-        {/* Visit us */}
         <section id="visit" className="bg-paper">
           <div className="mx-auto max-w-4xl px-4 py-10 text-center md:py-14">
             <h2 className="font-heading text-3xl font-bold text-ink">
@@ -254,6 +253,7 @@ export default function Home() {
           </div>
         </section>
       </main>
+      
       <SiteFooter />
     </>
   );

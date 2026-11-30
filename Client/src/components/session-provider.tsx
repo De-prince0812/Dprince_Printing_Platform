@@ -15,7 +15,7 @@ export type SessionUser = {
 };
 
 // The SessionStatus type represents the different states of the session, including loading, authenticated, unauthenticated, and error.
-type SessionStatus = "loading" | "authenticated" | "unauthenticated" | "error";
+type SessionStatus = "loading" | "authenticated" | "unauthenticated" | "error" | "updating";
 
 
 // The SessionContextValue type defines the shape of the context value provided by the SessionProvider, including the session status, user information, and functions for logging in and out.
@@ -24,6 +24,7 @@ type SessionContextValue = {
   user: SessionUser | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: SessionUser) => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -77,8 +78,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus("unauthenticated");
   }
 
+    function updateUser(next: SessionUser) {
+    setUser(next);
+    }
+
   return (
-    <SessionContext value={{ status, user, login, logout }}>
+    <SessionContext value={{ status, user, login, logout, updateUser}}>
       {children}
     </SessionContext>
   );
