@@ -121,13 +121,29 @@ export const reasons = [
     text: "One place to talk to us, send your artwork and follow your order.",
   },
 ];
+
 // Gallery slots. Replace each label with a real photo when you have approved ones.
-export const gallery = [
-  { label: "Gallery photo 1", layout: "big" },
-  { label: "Gallery photo 2", layout: "small" },
-  { label: "Gallery photo 3", layout: "small" },
-  { label: "Gallery photo 4", layout: "small" },
-  { label: "Gallery photo 5", layout: "small" },
-  { label: "Gallery photo 6", layout: "wide" },
-  { label: "Gallery photo 7", layout: "wide" },
-] as const;
+type GalleryItem = {
+  label: string;
+  layout: "big" | "small" | "medium";
+  src?: string;
+  alt?: string;
+};
+
+// Slots with a src show the photo. The rest stay placeholders.
+export const gallery: GalleryItem[] = [
+  {
+    label: "Gallery photo 1",
+    layout: "big",
+    src: "/gallery/gallery-6.png",
+    alt: "Personalised name poster with a gold light background",
+  },
+  { label: "Gallery photo 2", layout: "small", src: "/gallery/gallery-4.png"},
+  { label: "Gallery photo 3", layout: "small", src: "/gallery/gallery-3.png", },
+  { label: "Gallery photo 4", layout: "small", src: "/gallery/gallery-1.jpg" },
+  { label: "Gallery photo 5", layout: "small", src:"/gallery/gallery-2.jpg", },
+  { label: "Gallery photo 6", layout: "small", src: "/gallery/gallery-7.png", },
+  { label: "Gallery photo 7", layout: "medium", src: "/gallery/gallery-9.png", },
+  { label: "Gallery photo 8", layout: "small", src: "/gallery/gallery-8.png", },
+  { label: "Gallery photo 9", layout: "small", src: "/gallery/gallery-10.png", },
+];

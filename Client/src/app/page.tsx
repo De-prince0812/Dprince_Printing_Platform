@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { PhotoPlaceholder } from "@/components/photo-placeholder";
 import { SiteFooter } from "@/components/site-footer";
 import { site, services, priceExamples, steps, reasons, gallery } from "@/content/site";
+import Image from "next/image";
 
 // This is the home page of the DPrince Printing Services website. It includes sections for the hero, services, pricing examples, how it works, why choose DPrince, and a gallery of photos.
 const galleryLayout = {
@@ -154,7 +155,7 @@ export default function Home() {
               Why DPrince
             </h2>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {reasons.map((reason) => (
                 <div
                   key={reason.title}
@@ -175,10 +176,27 @@ export default function Home() {
               Recent work
             </h2>
 
-            <div className="mt-6 grid auto-rows-[140px] grid-cols-2 gap-3 md:auto-rows-[170px] md:grid-cols-4">
+            <div className="mt-6 grid auto-rows-[500px] grid-cols-2 gap-3 md:auto-rows-[220px] md:grid-cols-4">
               {gallery.map((item) => (
-                <div key={item.label} className={galleryLayout[item.layout]}>
-                  <PhotoPlaceholder label={item.label} className="h-full w-full" />
+                <div
+                  key={item.label}
+                  className={`relative ${galleryLayout[item.layout]}`}
+                >
+                  {item.src ? (
+                    <Image
+                      src={item.src}
+                      alt={item.alt ?? item.label}
+                      fill
+                      sizes={
+                        item.layout === "small"
+                          ? "(min-width: 768px) 10vw, 30vw"
+                          : "(min-width: 768px) 50vw, 100vw"
+                      }
+                      className="rounded-lg object-cover"
+                    />
+                  ) : (
+                    <PhotoPlaceholder label={item.label} className="h-full w-full" />
+                  )}
                 </div>
               ))}
             </div>

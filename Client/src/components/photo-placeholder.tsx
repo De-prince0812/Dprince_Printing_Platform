@@ -9,7 +9,7 @@ export function PhotoPlaceholder({
     <div
       role="img"
       aria-label={label}
-      className={`flex items-center justify-center rounded-lg bg-zinc-300 p-4 text-center text-sm font-medium text-zinc-600 ${className}`}
+      className={`flex items-center justify-center rounded-lg bg-zinc-200 p-4 text-center text-sm font-medium text-zinc-600 ${className}`}
     >
       {label}
     </div>
