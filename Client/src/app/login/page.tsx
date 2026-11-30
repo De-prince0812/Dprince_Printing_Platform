@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordInput } from "@/components/password-input";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
@@ -90,13 +91,11 @@ export default function LoginPage() {
           <label htmlFor="password" className="block text-xs text-zinc-500">
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
-            autoComplete="current-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            onChange={setPassword}
+            autoComplete="current-password"
           />
         </div>
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { apiRequest } from "@/lib/api";
 import { useSession } from "@/components/session-provider";
+import { PasswordInput } from "../password-input";
 
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 20;
@@ -82,42 +83,36 @@ export function PasswordCard() {
           <label htmlFor="current-password" className="block text-xs text-zinc-500">
             Current password
           </label>
-          <input
-            id="current-password"
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            className={inputClass}
-          />
+            <PasswordInput
+                id="current-password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={setCurrentPassword}
+            />
         </div>
 
         <div>
           <label htmlFor="new-password" className="block text-xs text-zinc-500">
             New password (at least {MIN_PASSWORD} characters)
           </label>
-          <input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className={inputClass}
-          />
+            <PasswordInput
+                id="new-password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={setNewPassword}
+            />
         </div>
 
         <div>
           <label htmlFor="confirm-new-password" className="block text-xs text-zinc-500">
             Confirm new password
           </label>
-          <input
-            id="confirm-new-password"
-            type="password"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className={inputClass}
-          />
+            <PasswordInput
+                id="confirm-new-password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+            />
         </div>
 
         {error && (

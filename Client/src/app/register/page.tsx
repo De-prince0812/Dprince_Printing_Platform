@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordInput } from "@/components/password-input";
 import { apiRequest } from "@/lib/api";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
@@ -156,13 +157,11 @@ export default function RegisterPage() {
           <label htmlFor="password" className="block text-xs text-zinc-500">
             Password (at least {MIN_PASSWORD_LENGTH} characters)
           </label>
-          <input
+                    <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            onChange={setPassword}
           />
         </div>
 
@@ -170,13 +169,11 @@ export default function RegisterPage() {
           <label htmlFor="confirmPassword" className="block text-xs text-zinc-500">
             Confirm password
           </label>
-          <input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
             autoComplete="new-password"
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className={inputClass}
+            onChange={setConfirmPassword}
           />
         </div>
 
