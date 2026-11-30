@@ -1,0 +1,1 @@
+export const NOTIFICATIONS_CHANGED = "dprince:notifications-changed";

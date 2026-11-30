@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSession } from "@/components/session-provider";
 import { Wordmark } from "@/components/wordmark";
 import { site } from "@/content/site";
+import { NotificationBell } from "@/components/notification-bell";
 
 export function SiteHeader() {
   const { status } = useSession();
@@ -42,14 +43,17 @@ export function SiteHeader() {
           </ul>
 
           {/* Reserved width, so the layout does not jump when the session loads */}
-          <div className="flex min-h-10 min-w-[11rem] items-center justify-end gap-2">
+          <div className="flex min-h-10 min-w-[13rem] items-center justify-end gap-2">
             {status === "authenticated" ? (
-              <Link
-                href="/account"
-                className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
-              >
-                My account
-              </Link>
+              <>
+                <NotificationBell />
+                <Link
+                  href="/account"
+                  className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+                >
+                  My account
+                </Link>
+              </>
             ) : status === "loading" ? null : (
               <>
                 <Link
