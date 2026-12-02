@@ -6,6 +6,7 @@ import { AUDIT_ACTIONS } from "../../audit/auditActions.js";
 import { createNotification } from "../../notifications/notification.service.js";
 import { NOTIFICATION_TYPES } from "../../notifications/notificationTypes.js";
 
+
 const MIN_NAME = 2;
 const MAX_NAME = 80;
 const MIN_PASSWORD = 8;

@@ -34,3 +34,80 @@ body {
 input::-ms-reveal {
   display: none;
 }
+
+/* ---------- Motion ---------- */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero: plays once when the page loads, in a short sequence. */
+.hero-in {
+  animation: fade-up 0.7s ease-out both;
+}
+.hero-in-2 { animation-delay: 0.1s; }
+.hero-in-3 { animation-delay: 0.2s; }
+.hero-in-4 { animation-delay: 0.3s; }
+.hero-in-5 { animation-delay: 0.4s; }
+
+/* Sections: fade up as they scroll into view.
+   Only browsers that support scroll-driven animations do this.
+   The rest simply show the content, so nothing is ever hidden. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* Buttons and cards */
+.btn-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease,
+    background-color 0.2s ease, border-color 0.2s ease;
+}
+.btn-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(11, 23, 54, 0.18);
+}
+.btn-lift:active {
+  transform: translateY(0);
+}
+
+.card-lift {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(11, 23, 54, 0.12);
+}
+
+/* Visitors who ask for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-in,
+  .reveal {
+    animation: none;
+  }
+  .btn-lift,
+  .card-lift {
+    transition: none;
+  }
+  .btn-lift:hover,
+  .card-lift:hover {
+    transform: none;
+  }
+}

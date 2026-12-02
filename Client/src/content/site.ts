@@ -27,13 +27,26 @@ export const site = {
 };
 
 // This is the content for the home page, which is used in the HomePage component.
+
+type Service = {
+  id: string;
+  title: string;
+  photoLabel: string;
+  photo?: { src: string; alt: string };
+  items: string[];
+};
+
 export const services = [
   {
     id: "printing",
     title: "Printing & Branding",
     photoLabel: "Photo: a large-format print or business cards",
+     photo: {
+      src: "/service/printing.png",
+      alt: "Printed sticker made by DPrince",
+    },
     items: [
-      "Large format prints (flex banners, stickers)",
+      "Large format prints (flex banners, stickers, flyers)",
       "DTF and 3D prints",
       "Flyers",
       "Jotters",
@@ -49,6 +62,10 @@ export const services = [
     id: "souvenirs",
     title: "Souvenirs & Gift Items",
     photoLabel: "Photo: branded mugs, frames and gift items",
+    photo: {
+      src: "/service/souvenirs-1.png",
+      alt: "Branded item gifts made by DPrince",
+    },
     items: [
       "Branded mugs",
       "Frames",
@@ -140,10 +157,16 @@ export const gallery: GalleryItem[] = [
   },
   { label: "Gallery photo 2", layout: "small", src: "/gallery/gallery-4.png"},
   { label: "Gallery photo 3", layout: "small", src: "/gallery/gallery-3.png", },
-  { label: "Gallery photo 4", layout: "small", src: "/gallery/gallery-1.jpg" },
+  { label: "Gallery photo 4", layout: "big", src: "/gallery/gallery-1.jpg" },
   { label: "Gallery photo 5", layout: "small", src:"/gallery/gallery-2.jpg", },
   { label: "Gallery photo 6", layout: "small", src: "/gallery/gallery-7.png", },
   { label: "Gallery photo 7", layout: "medium", src: "/gallery/gallery-9.png", },
   { label: "Gallery photo 8", layout: "small", src: "/gallery/gallery-8.png", },
   { label: "Gallery photo 9", layout: "small", src: "/gallery/gallery-10.png", },
+  { label: "Gallery photo 10", layout: "small", src: "/gallery/gallery-11.jpg", },
 ];
+
+export const heroPhoto: { src: string; alt: string } | null = {
+  src: "/hero.png",
+  alt: "A finished printing job made at DPrince",
+};

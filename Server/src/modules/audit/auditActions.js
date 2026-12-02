@@ -10,6 +10,10 @@ export const AUDIT_ACTIONS = {
   CUSTOMER_REACTIVATED: "customer.reactivated",
   CUSTOMER_PROFILE_UPDATED: "customer.profile_updated",
   CUSTOMER_PASSWORD_CHANGED: "customer.password_changed",
+  CUSTOMER_ADDRESS_ADDED: "customer.address_added",
+  CUSTOMER_ADDRESS_UPDATED: "customer.address_updated",
+  CUSTOMER_ADDRESS_DEFAULT_CHANGED: "customer.address_default_changed",
+  CUSTOMER_ADDRESS_DELETED: "customer.address_deleted",
 };
 
 export const AUDIT_TARGET_TYPES = ["User", "Business"];

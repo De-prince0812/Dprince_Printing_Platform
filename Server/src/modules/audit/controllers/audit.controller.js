@@ -17,13 +17,21 @@ export const listAuditLogs = async (req, res, next) => {
     const filter = { businessId: req.user.businessId };
 
     if (req.query.action !== undefined) {
-      if (!Object.values(AUDIT_ACTIONS).includes(req.query.action)) {
+      // One action, or several separated by commas.
+      const requested = String(req.query.action)
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      const allowed = Object.values(AUDIT_ACTIONS);
+
+      if (requested.length === 0 || requested.some((a) => !allowed.includes(a))) {
         return res.status(400).json({
           success: false,
           message: "Unknown audit action filter.",
         });
       }
-      filter.action = req.query.action;
+
+      filter.action = requested.length === 1 ? requested[0] : { $in: requested };
     }
     const [entries, total] = await Promise.all([
       AuditLog.find(filter)
