@@ -137,7 +137,9 @@ export const loginUser = async (req, res, next) => {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
+        mustChangePassword: user.mustChangePassword === true,
         message: "Email and password are required",
+        
       });
     }
 

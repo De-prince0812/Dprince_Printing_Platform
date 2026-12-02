@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import verifyOrigin from "./middleware/verifyOrigin.js";
+import staffRoutes from "./modules/staffs/routes/staff.routes.js";
 
 // Importing routes
 import healthRoutes from "./routes/health.routes.js";
@@ -43,6 +44,7 @@ app.use("/api/audit", auditRoutes);
 app.use("/api/audit-logs", auditRoutes);
 app.use("/api/account", accountRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin/staff", staffRoutes);
 
 
 // Error handling middleware

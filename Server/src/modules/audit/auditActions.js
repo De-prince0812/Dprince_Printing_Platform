@@ -14,6 +14,9 @@ export const AUDIT_ACTIONS = {
   CUSTOMER_ADDRESS_UPDATED: "customer.address_updated",
   CUSTOMER_ADDRESS_DEFAULT_CHANGED: "customer.address_default_changed",
   CUSTOMER_ADDRESS_DELETED: "customer.address_deleted",
+  STAFF_PASSWORD_CHANGED: "staff.password_changed",
+  STAFF_DEACTIVATED: "staff.deactivated",
+  STAFF_REACTIVATED: "staff.reactivated",
 };
 
 export const AUDIT_TARGET_TYPES = ["User", "Business"];

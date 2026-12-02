@@ -2,6 +2,12 @@
 import jwt from "jsonwebtoken";
 import User from "../modules/users/models/user.model.js";
 
+// While a temporary password is in use, only these requests are allowed.
+const PASSWORD_CHANGE_ALLOWED = new Set([
+  "GET /api/auth/me",
+  "PATCH /api/account/password",
+]);
+
 const authenticate = async (req, res, next) => {
   try {
     // 1. Read the JWT from the HTTP-only cookie
@@ -43,7 +49,19 @@ const authenticate = async (req, res, next) => {
       phone: user.phone,
       roles: user.roles,
       businessId: user.businessId,
+      mustChangePassword: user.mustChangePassword === true,
     };
+
+    if (req.user.mustChangePassword) {
+      const route = `${req.method} ${req.baseUrl}${req.path}`;
+      if (!PASSWORD_CHANGE_ALLOWED.has(route)) {
+        return res.status(403).json({
+          success: false,
+          code: "PASSWORD_CHANGE_REQUIRED",
+          message: "You must change your temporary password before continuing to the next action.",
+        });
+      }
+    }
 
     // 6. Continue to the requested route
     next();

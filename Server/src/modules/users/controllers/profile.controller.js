@@ -142,6 +142,13 @@ export const updateProfile = async (req, res, next) => {
 };
 
 export const changePassword = async (req, res, next) => {
+
+  user.password = newPassword; // the model hashes it on save
+  user.mustChangePassword = false;
+  await user.save({ session });
+
+  const isCustomer = user.roles.includes("customer");
+
   const { currentPassword, newPassword } = req.body ?? {};
 
   if (
@@ -177,10 +184,14 @@ export const changePassword = async (req, res, next) => {
       // No password, old or new, goes into the audit entry.
       await recordAudit({
         actor: req.user,
-        action: AUDIT_ACTIONS.CUSTOMER_PASSWORD_CHANGED,
+        action: isCustomer
+          ? AUDIT_ACTIONS.CUSTOMER_PASSWORD_CHANGED
+          : AUDIT_ACTIONS.STAFF_PASSWORD_CHANGED,
         targetType: "User",
         targetId: user._id,
-        reason: "Customer changed their own password",
+        reason: isCustomer
+          ? "Customer changed their own password"
+          : "Staff member changed their own password",
         session,
       });
 
