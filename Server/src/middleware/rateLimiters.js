@@ -25,3 +25,15 @@ export const passwordLimiter = rateLimit({
     message: "Too many attempts. Please try again in 15 minutes.",
   },
 });
+
+export const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 50, // uploads per customer in that window
+  keyGenerator: (req) => String(req.user?.id ?? "anonymous"),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many uploads. Please try again in a few minutes.",
+  },
+});
