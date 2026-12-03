@@ -5,6 +5,7 @@ import {
     listStaff, 
     changeStaffRoles,
     deactivateStaff,
+    reactivateStaff 
 
 } from "../controllers/staff.controller.js";
 import authenticate from "../../../middleware/authenticate.js";
@@ -19,5 +20,6 @@ router.get("/", listStaff);
 router.post("/", createStaff);
 router.patch("/:staffId/roles", changeStaffRoles);
 router.patch("/:staffId/deactivate", deactivateStaff);
+router.patch("/:staffId/reactivate", reactivateStaff);
 
 export default router;

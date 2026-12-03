@@ -17,6 +17,9 @@ export const AUDIT_ACTIONS = {
   STAFF_PASSWORD_CHANGED: "staff.password_changed",
   STAFF_DEACTIVATED: "staff.deactivated",
   STAFF_REACTIVATED: "staff.reactivated",
+  FILE_DELETION_APPROVED: "file.deletion_approved",
+  FILE_DELETED: "file.deleted",
+  FILE_DELETION_FAILED: "file.deletion_failed",
 };
 
-export const AUDIT_TARGET_TYPES = ["User", "Business"];
+export const AUDIT_TARGET_TYPES = ["User", "Business", "File"];

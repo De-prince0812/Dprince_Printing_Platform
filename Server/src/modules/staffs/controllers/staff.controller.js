@@ -356,3 +356,92 @@ export const deactivateStaff = async (req, res, next) => {
     await session.endSession();
   }
 };
+
+
+export const reactivateStaff = async (req, res, next) => {
+  const { staffId } = req.params;
+
+  const reason =
+    typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+
+  if (!reason) {
+    return bad(res, "Please provide a reason for reactivating this staff account.");
+  }
+
+  if (reason.length > 200) {
+    return bad(res, "The reason must not exceed 200 characters.");
+  }
+
+  if (String(staffId) === String(req.user.id)) {
+    return res.status(403).json({
+      success: false,
+      message: "You cannot reactivate your own account.",
+    });
+  }
+
+  if (!mongoose.isValidObjectId(staffId)) {
+    return bad(res, "Invalid staff account ID.");
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedStaff;
+
+    await session.withTransaction(async () => {
+      const staff = await User.findOne({
+        _id: staffId,
+        businessId: req.user.businessId,
+        roles: { $in: STAFF_ROLES, $nin: ["customer", "admin"] },
+      }).session(session);
+
+      if (!staff) {
+        throw new RequestError("Staff account not found.", 404);
+      }
+
+      if (staff.isActive) {
+        throw new RequestError("This staff account is already active.", 409);
+      }
+
+      const previousStatus = staff.isActive;
+
+      staff.isActive = true;
+      await staff.save({ session });
+
+      await recordAudit({
+        actor: req.user,
+        action: AUDIT_ACTIONS.STAFF_REACTIVATED,
+        targetType: "User",
+        targetId: staff._id,
+        changes: {
+          isActive: {
+            from: previousStatus,
+            to: true,
+          },
+        },
+        reason,
+        session,
+      });
+
+      updatedStaff = staff;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Staff account reactivated successfully.",
+      data: publicStaff(updatedStaff),
+    });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      return res.status(error.status).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    return next(error);
+  } finally {
+    await session.endSession();
+  }
+};
+
