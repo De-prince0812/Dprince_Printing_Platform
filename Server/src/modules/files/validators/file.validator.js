@@ -102,6 +102,7 @@ const validateDocx = (buffer) => {
 };
 
 // Basic SVG structure check. SVG files will be download-only.
+
 const validateSvg = (buffer) => {
   const content = buffer.toString("utf8").replace(/^\uFEFF/, "").trim();
 
@@ -110,7 +111,25 @@ const validateSvg = (buffer) => {
   }
 
   if (/<!DOCTYPE|<!ENTITY/i.test(content)) {
-    throw new Error("SVG documents containing DTD or entities are not accepted.");
+    throw new Error(
+      "SVG documents containing DTD or entities are not accepted."
+    );
+  }
+
+  if (/<script\b/i.test(content)) {
+    throw new Error("SVG documents containing scripts are not accepted.");
+  }
+
+  if (/\bon[a-z]+\s*=/i.test(content)) {
+    throw new Error(
+      "SVG documents containing event handlers are not accepted."
+    );
+  }
+
+  if (/javascript\s*:/i.test(content)) {
+    throw new Error(
+      "SVG documents containing JavaScript links are not accepted."
+    );
   }
 
   const hasSvgRoot = /<svg(?:\s|>)/i.test(content);
@@ -122,6 +141,7 @@ const validateSvg = (buffer) => {
 
   return true;
 };
+
 
 // EPS can use either its text header or binary header.
 const validateEps = (buffer) => {

@@ -23,7 +23,10 @@ export const receiveSingleFile = (req, res, next) => {
 
     if (error instanceof multer.MulterError) {
       if (error.code === "LIMIT_FILE_SIZE") {
-        return res.status(413).json({ success: false, message: TOO_LARGE_MESSAGE });
+        return res.status(413).json({ 
+          success: false, 
+          message: TOO_LARGE_MESSAGE
+         });
       }
       if (error.code === "LIMIT_UNEXPECTED_FILE") {
         return res.status(400).json({
@@ -33,7 +36,10 @@ export const receiveSingleFile = (req, res, next) => {
       }
       return res
         .status(400)
-        .json({ success: false, message: "The upload could not be read." });
+        .json({ 
+          success: false, 
+          message: "The upload could not be read."
+        });
     }
 
     return next(error);

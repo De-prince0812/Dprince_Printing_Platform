@@ -1,6 +1,6 @@
 import express from "express";
 
-import { uploadFile, listFiles, getFile } from "../controllers/file.controller.js";
+import { uploadFile, listFiles, getFile, downloadFile } from "../controllers/file.controller.js";
 import { receiveSingleFile } from "../middleware/upload.middleware.js";
 import authenticate from "../../../middleware/authenticate.js";
 import authorizeRoles from "../../../middleware/authorizeRoles.js";
@@ -16,5 +16,6 @@ router.post("/", authorizeRoles("customer"), uploadLimiter, receiveSingleFile, u
 // Customers see their own files, the Admin sees all of them.
 router.get("/", authorizeRoles("customer", "admin"), listFiles);
 router.get("/:fileId", authorizeRoles("customer", "admin"), getFile);
+router.get("/:fileId/download", authorizeRoles("customer", "admin"), downloadFile);
 
 export default router;

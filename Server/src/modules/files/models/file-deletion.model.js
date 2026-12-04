@@ -7,11 +7,15 @@ export const DELETION_STATUSES = ["approved", "deleting", "deleted", "failed"];
 const MUTABLE_FIELDS = new Set([
   "status",
   "attempts",
+  "attemptId",
   "lastAttemptAt",
   "lastError",
   "deletedAt",
   "updatedAt",
 ]);
+
+// Update operators that cannot move or rewrite protected fields.
+const ALLOWED_OPERATORS = new Set(["$set", "$unset", "$inc", "$setOnInsert"]);
 
 const snapshotSchema = new mongoose.Schema(
   {
@@ -73,8 +77,10 @@ const fileDeletionSchema = new mongoose.Schema(
     // Progress: the only part that changes.
     status: { type: String, enum: DELETION_STATUSES, default: "approved" },
     attempts: { type: Number, default: 0, min: 0 },
+    // Identifies the CURRENT attempt, so an older one cannot overwrite it.
+    attemptId: { type: String },
     lastAttemptAt: { type: Date },
-    lastError: { type: String, maxlength: 200 }, // short text, never a secret
+    lastError: { type: String, maxlength: 300 }, // short text, never a secret
     deletedAt: { type: Date },
   },
   { timestamps: true }
@@ -103,24 +109,43 @@ fileDeletionSchema.pre(
 );
 fileDeletionSchema.pre("deleteOne", { document: true, query: false }, refuse);
 
-// Updates may only touch the progress fields.
+// Updates may only touch the progress fields, with safe operators.
 fileDeletionSchema.pre(
   ["updateOne", "updateMany", "findOneAndUpdate"],
   async function () {
     const update = this.getUpdate() ?? {};
-    const touched = new Set();
 
-    for (const [key, value] of Object.entries(update)) {
-      if (key.startsWith("$")) {
-        Object.keys(value ?? {}).forEach((field) => touched.add(field));
-      } else {
-        touched.add(key);
-      }
+    if (Array.isArray(update)) {
+      throw new Error("Pipeline updates are not allowed on deletion history.");
     }
 
-    for (const field of touched) {
-      if (!MUTABLE_FIELDS.has(field)) {
-        throw new Error(`"${field}" is part of the approval history and cannot be changed.`);
+    for (const [key, value] of Object.entries(update)) {
+      // A plain field (no operator) is a shorthand for $set.
+      if (!key.startsWith("$")) {
+        if (!MUTABLE_FIELDS.has(key)) {
+          throw new Error(
+            `"${key}" is part of the approval history and cannot be changed.`
+          );
+        }
+        continue;
+      }
+
+      if (!ALLOWED_OPERATORS.has(key)) {
+        throw new Error(
+          `The ${key} operator is not allowed on deletion history.`
+        );
+      }
+
+      for (const field of Object.keys(value ?? {})) {
+        // Mongoose may add createdAt through $setOnInsert. Nothing else.
+        const allowed =
+          key === "$setOnInsert" ? field === "createdAt" : MUTABLE_FIELDS.has(field);
+
+        if (!allowed) {
+          throw new Error(
+            `"${field}" is part of the approval history and cannot be changed.`
+          );
+        }
       }
     }
   }

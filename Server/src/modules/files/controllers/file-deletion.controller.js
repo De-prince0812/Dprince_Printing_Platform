@@ -8,13 +8,19 @@ import {
 
 const MAX_LIMIT = 50;
 
+// A populated approver shows name and email. Otherwise just the id.
+const approverOf = (value) =>
+  value && value.name
+    ? { id: value._id, name: value.name, email: value.email }
+    : value ?? null;
+
 const publicDeletion = (record) => ({
   id: record._id,
   fileId: record.fileId,
   status: record.status,
   attempts: record.attempts,
   reason: record.reason,
-  approvedBy: record.approvedBy,
+  approvedBy: approverOf(record.approvedBy),
   approvedAt: record.approvedAt,
   deletedAt: record.deletedAt ?? null,
   lastError: record.lastError ?? null,
@@ -96,6 +102,8 @@ export const getFileDeletion = async (req, res, next) => {
     const { fileId } = req.params;
     const record = mongoose.isValidObjectId(fileId)
       ? await FileDeletion.findOne({ fileId, businessId: req.user.businessId })
+          .populate("approvedBy", "name email")
+          .lean()
       : null;
 
     if (!record) {

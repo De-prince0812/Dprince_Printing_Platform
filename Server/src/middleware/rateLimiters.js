@@ -28,7 +28,7 @@ export const passwordLimiter = rateLimit({
 
 export const uploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 50, // uploads per customer in that window
+  limit: 30, // uploads per customer in that window
   keyGenerator: (req) => String(req.user?.id ?? "anonymous"),
   standardHeaders: "draft-7",
   legacyHeaders: false,

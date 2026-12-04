@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 import File from "../models/file.model.js";
 import { storeUploadedFile, UploadError } from "../services/file-storage.service.js";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import {
+  openStoredFileDownload,
+  FileDownloadError,
+} from "../services/file-download.service.js";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -116,5 +122,78 @@ export const getFile = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+
+const encodeFilename = (filename) =>
+  encodeURIComponent(filename).replace(
+    /[!'()*]/g,
+    (character) =>
+      `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+
+export const downloadFile = async (req, res, next) => {
+  try {
+    const { fileId } = req.params;
+
+    if (!mongoose.isValidObjectId(fileId)) {
+      return notFound(res);
+    }
+
+    const file = await File.findOne({
+      _id: fileId,
+      businessId: req.user.businessId,
+      deletionStatus: { $nin: ["approved", "deleted"] },
+    }).lean();
+
+    if (!file) {
+      return notFound(res);
+    }
+
+    // Customers may download only files they own.
+    // Admins may download files belonging to their business.
+    if (
+      !isAdmin(req.user) &&
+      String(file.ownerId) !== String(req.user.id)
+    ) {
+      return notFound(res);
+    }
+
+    const upstream = await openStoredFileDownload(file);
+
+    const filename = file.originalFilename;
+    const fallbackFilename = filename
+      .replace(/[^\x20-\x7E]/g, "_")
+      .replace(/["\\]/g, "_");
+
+    res.setHeader("Content-Type", file.mimeType);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${fallbackFilename}"; filename*=UTF-8''${encodeFilename(filename)}`
+    );
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Pragma", "no-cache");
+
+    // Stream the file instead of loading the complete download into memory.
+    await pipeline(Readable.fromWeb(upstream.body), res);
+  } catch (error) {
+    if (error instanceof FileDownloadError) {
+      if (res.headersSent) {
+        return res.destroy(error);
+      }
+
+      return res.status(error.status).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (res.headersSent) {
+      return res.destroy(error);
+    }
+
+    return next(error);
   }
 };
