@@ -105,7 +105,15 @@ before(async () => {
   if (!uri) throw new Error("MONGODB_URI is not set. Run npm test from the server folder.");
 
   const dbName = `dprince_test_${randomUUID().slice(0, 8)}`;
-  await mongoose.connect(uri, { dbName });
+    try {
+    await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 8000 });
+  } catch (error) {
+    throw new Error(
+      "DATABASE UNREACHABLE: the deletion tests did NOT run. Check your internet connection and the Atlas Network Access list. (" +
+        error.message.slice(0, 120) +
+        ")"
+    );
+  }
 
   // Safety guard: never run against a real database.
   if (!mongoose.connection.name.startsWith("dprince_test_")) {
