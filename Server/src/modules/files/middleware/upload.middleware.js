@@ -4,6 +4,9 @@ export const MAX_UPLOAD_BYTES = 10_000_000;
 export const TOO_LARGE_MESSAGE =
   "The file is larger than 10 MB (10,000,000 bytes).";
 
+// Room for the multipart wrapping around the file itself.
+const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 100_000;
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -17,16 +20,38 @@ const upload = multer({
   },
 });
 
+const tooLarge = (res) => {
+  // Do not keep reading a body we have already refused.
+  res.set("Connection", "close");
+  return res.status(413).json({ success: false, message: TOO_LARGE_MESSAGE });
+};
+
+// Browsers send UTF-8 file names, but the parser reads them as Latin-1,
+// so "café.png" arrives as "cafÃ©.png". Repair that, and leave a name
+// alone if repairing makes no sense.
+const fixFilenameEncoding = (name) => {
+  const repaired = Buffer.from(name, "latin1").toString("utf8");
+  return repaired.includes("\uFFFD") ? name : repaired;
+};
+
 export const receiveSingleFile = (req, res, next) => {
+  // Refuse an obviously oversized upload before reading any of it.
+  const declared = Number(req.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) {
+    return tooLarge(res);
+  }
+
   upload.single("file")(req, res, (error) => {
-    if (!error) return next();
+    if (!error) {
+      if (req.file?.originalname) {
+        req.file.originalname = fixFilenameEncoding(req.file.originalname);
+      }
+      return next();
+    }
 
     if (error instanceof multer.MulterError) {
       if (error.code === "LIMIT_FILE_SIZE") {
-        return res.status(413).json({ 
-          success: false, 
-          message: TOO_LARGE_MESSAGE
-         });
+        return tooLarge(res);
       }
       if (error.code === "LIMIT_UNEXPECTED_FILE") {
         return res.status(400).json({
@@ -36,10 +61,7 @@ export const receiveSingleFile = (req, res, next) => {
       }
       return res
         .status(400)
-        .json({ 
-          success: false, 
-          message: "The upload could not be read."
-        });
+        .json({ success: false, message: "The upload could not be read." });
     }
 
     return next(error);

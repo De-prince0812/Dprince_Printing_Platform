@@ -1,4 +1,3 @@
-
 import { fileTypeFromBuffer } from "file-type";
 import yauzl from "yauzl";
 
@@ -6,27 +5,17 @@ const MAX_FILE_SIZE = 10_000_000;
 const MAX_DOCX_UNCOMPRESSED_SIZE = 50_000_000;
 const MAX_DOCX_ENTRIES = 5000;
 
-const ALLOWED_FORMATS = [
-  "jpg",
-  "jpeg",
-  "png",
-  "pdf",
-  "psd",
-  "svg",
-  "docx",
-];
+// Approved launch formats.
+const ALLOWED_FORMATS = ["jpg", "jpeg", "png", "pdf", "psd", "svg", "docx"];
 
 const MIME_TYPES = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  pdf: "application/pdf",
-  psd: "image/vnd.adobe.photoshop",
   svg: "image/svg+xml",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
 
-// Check whether a DOCX file is a valid Word document archive.
+// ---------- DOCX ----------
+
+// A DOCX is a ZIP archive. We check its structure without unpacking it.
 const validateDocx = (buffer) => {
   return new Promise((resolve, reject) => {
     yauzl.fromBuffer(
@@ -37,10 +26,7 @@ const validateDocx = (buffer) => {
           return reject(new Error("Invalid DOCX archive."));
         }
 
-        const requiredEntries = new Set([
-          "[Content_Types].xml",
-          "word/document.xml",
-        ]);
+        const requiredEntries = new Set(["[Content_Types].xml", "word/document.xml"]);
 
         let entryCount = 0;
         let totalUncompressedSize = 0;
@@ -68,14 +54,19 @@ const validateDocx = (buffer) => {
           if (entryCount > MAX_DOCX_ENTRIES) {
             return fail("DOCX contains too many archive entries.");
           }
-
           if (totalUncompressedSize > MAX_DOCX_UNCOMPRESSED_SIZE) {
             return fail("DOCX expands beyond the permitted size.");
           }
-
           // Reject encrypted archive entries.
           if (entry.generalPurposeBitFlag & 0x1) {
             return fail("Encrypted DOCX files are not accepted.");
+          }
+          // A real .docx never carries macros or ActiveX controls.
+          if (
+            /(^|\/)vbaProject\.bin$/i.test(entry.fileName) ||
+            /^word\/activeX\//i.test(entry.fileName)
+          ) {
+            return fail("DOCX files containing macros or ActiveX controls are not accepted.");
           }
 
           requiredEntries.delete(entry.fileName);
@@ -87,11 +78,8 @@ const validateDocx = (buffer) => {
           settled = true;
 
           if (requiredEntries.size > 0) {
-            return reject(
-              new Error("File is not a valid Word DOCX document.")
-            );
+            return reject(new Error("File is not a valid Word DOCX document."));
           }
-
           resolve(true);
         });
 
@@ -101,7 +89,18 @@ const validateDocx = (buffer) => {
   });
 };
 
-// Basic SVG structure check. SVG files will be download-only.
+// ---------- SVG ----------
+// SVG can carry scripts and links, so it is download-only AND checked here.
+// The only references we allow are to something inside the same file (#id)
+// or to an embedded PNG, JPEG, GIF or WebP picture.
+
+const ALLOWED_REFERENCE = /^(#|data:image\/(?:png|jpe?g|gif|webp);base64,)/i;
+
+// XML only allows numeric character references such as &#115;
+const decodeNumericEntities = (text) =>
+  text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
 
 const validateSvg = (buffer) => {
   const content = buffer.toString("utf8").replace(/^\uFEFF/, "").trim();
@@ -111,73 +110,59 @@ const validateSvg = (buffer) => {
   }
 
   if (/<!DOCTYPE|<!ENTITY/i.test(content)) {
-    throw new Error(
-      "SVG documents containing DTD or entities are not accepted."
-    );
+    throw new Error("SVG documents containing DTD or entities are not accepted.");
+  }
+
+  // The first real element must be <svg>. Only an XML declaration and
+  // comments may come before it, and nothing may follow </svg>.
+  const withoutProlog = content
+    .replace(/^(?:\s*(?:<\?xml[\s\S]*?\?>|<!--[\s\S]*?-->))*/i, "")
+    .trimStart();
+
+  if (!/^<svg(?:\s|>)/i.test(withoutProlog) || !/<\/svg\s*>\s*$/i.test(content)) {
+    throw new Error("Invalid SVG document.");
   }
 
   if (/<script\b/i.test(content)) {
     throw new Error("SVG documents containing scripts are not accepted.");
   }
 
+  if (/<\s*(?:foreignObject|iframe|embed|object)\b/i.test(content)) {
+    throw new Error("SVG documents containing embedded web content are not accepted.");
+  }
+
   if (/\bon[a-z]+\s*=/i.test(content)) {
-    throw new Error(
-      "SVG documents containing event handlers are not accepted."
-    );
+    throw new Error("SVG documents containing event handlers are not accepted.");
   }
 
-  if (/javascript\s*:/i.test(content)) {
-    throw new Error(
-      "SVG documents containing JavaScript links are not accepted."
-    );
+  // Catches java&#115;cript: and java<tab>script: too.
+  const normalised = decodeNumericEntities(content).replace(/[\s\u0000-\u001f]+/g, "");
+  if (/javascript:|vbscript:|data:text\/html/i.test(normalised)) {
+    throw new Error("SVG documents containing script links are not accepted.");
   }
 
-  const hasSvgRoot = /<svg(?:\s|>)/i.test(content);
-  const hasSvgClosingTag = /<\/svg\s*>/i.test(content);
+  const externalContent = "SVG documents may not link to external content.";
 
-  if (!hasSvgRoot || !hasSvgClosingTag) {
-    throw new Error("Invalid SVG document.");
+  for (const match of content.matchAll(/(?:xlink:)?\bhref\s*=\s*(["'])(.*?)\1/gis)) {
+    if (!ALLOWED_REFERENCE.test(decodeNumericEntities(match[2]).trim())) {
+      throw new Error(externalContent);
+    }
   }
 
-  return true;
-};
+  if (/@import\b/i.test(content)) {
+    throw new Error(externalContent);
+  }
 
-
-// EPS can use either its text header or binary header.
-const validateEps = (buffer) => {
-  const binaryHeader = Buffer.from([0xc5, 0xd0, 0xd3, 0xc6]);
-
-  const hasBinaryHeader = buffer.subarray(0, 4).equals(binaryHeader);
-  const header = buffer.subarray(0, 512).toString("latin1");
-
-  const hasTextHeader =
-    /^%!PS-Adobe-[\d.]+\s+EPSF-/m.test(header);
-
-  if (!hasBinaryHeader && !hasTextHeader) {
-    throw new Error("Invalid EPS file.");
+  for (const match of content.matchAll(/url\(\s*(["']?)\s*([^)"']*)/gi)) {
+    if (!ALLOWED_REFERENCE.test(decodeNumericEntities(match[2]).trim())) {
+      throw new Error(externalContent);
+    }
   }
 
   return true;
 };
 
-// Illustrator files must contain Illustrator-specific identification.
-const validateAi = (buffer) => {
-  const content = buffer.subarray(0, 1_000_000).toString("latin1");
-
-  const isPdfBasedAi =
-    content.startsWith("%PDF-") &&
-    /Adobe Illustrator|AIPrivateData/i.test(content);
-
-  const isPostScriptAi =
-    content.startsWith("%!PS-") &&
-    /Adobe Illustrator|%%AI/i.test(content);
-
-  if (!isPdfBasedAi && !isPostScriptAi) {
-    throw new Error("Invalid or unrecognized Adobe Illustrator file.");
-  }
-
-  return true;
-};
+// ---------- JPG, PNG, PDF, PSD ----------
 
 const validateBinaryFormat = async (buffer, extension) => {
   const detected = await fileTypeFromBuffer(buffer);
@@ -186,8 +171,7 @@ const validateBinaryFormat = async (buffer, extension) => {
     throw new Error("Unable to identify the actual file format.");
   }
 
-  const detectedExtension =
-    detected.ext === "jpg" ? ["jpg", "jpeg"] : [detected.ext];
+  const detectedExtension = detected.ext === "jpg" ? ["jpg", "jpeg"] : [detected.ext];
 
   if (!detectedExtension.includes(extension)) {
     throw new Error(
@@ -198,11 +182,9 @@ const validateBinaryFormat = async (buffer, extension) => {
   return detected.mime;
 };
 
-// Main file validation function.
-export const validateUploadedFile = async ({
-  buffer,
-  originalFilename,
-}) => {
+// ---------- Main validation ----------
+
+export const validateUploadedFile = async ({ buffer, originalFilename }) => {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
     throw new Error("A valid, non-empty file buffer is required.");
   }
@@ -221,10 +203,15 @@ export const validateUploadedFile = async ({
     throw new Error("Invalid original filename.");
   }
 
-  const extension = originalFilename
-    .split(".")
-    .pop()
-    .toLowerCase();
+  // The name must really end in ".something", not just BE the extension.
+  const name = originalFilename.trim();
+  const dot = name.lastIndexOf(".");
+
+  if (dot <= 0 || dot === name.length - 1) {
+    throw new Error("The file name must include its extension, for example design.pdf.");
+  }
+
+  const extension = name.slice(dot + 1).toLowerCase();
 
   if (!ALLOWED_FORMATS.includes(extension)) {
     throw new Error("This file format is not supported.");
@@ -247,9 +234,5 @@ export const validateUploadedFile = async ({
       mimeType = await validateBinaryFormat(buffer, extension);
   }
 
-  return {
-    fileFormat: extension,
-    mimeType,
-    sizeBytes,
-  };
+  return { fileFormat: extension, mimeType, sizeBytes };
 };
