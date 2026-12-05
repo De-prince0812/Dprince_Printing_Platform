@@ -20,6 +20,10 @@ export const AUDIT_ACTIONS = {
   FILE_DELETION_APPROVED: "file.deletion_approved",
   FILE_DELETED: "file.deleted",
   FILE_DELETION_FAILED: "file.deletion_failed",
+  SERVICE_CREATED: "service.created",
+  SERVICE_UPDATED: "service.updated",
+  SERVICE_DEACTIVATED: "service.deactivated",
+  SERVICE_REACTIVATED: "service.reactivated",
 };
 
-export const AUDIT_TARGET_TYPES = ["User", "Business", "File"];
+export const AUDIT_TARGET_TYPES = ["User", "Business", "File", "Service"];
