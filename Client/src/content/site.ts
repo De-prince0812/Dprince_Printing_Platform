@@ -48,14 +48,19 @@ export const services = [
     items: [
       "Large format prints (flex banners, stickers, flyers)",
       "DTF and 3D prints",
+      "Roll-up banners",
       "Flyers",
       "Jotters",
+      "Posters",
+      "Stickers",
+      "Customized t-shirts",
+      "ID cards",
       "Exercise books",
       "Business cards",
       "Customized nylon",
       "Signages and billboards",
-      "Branded t-shirts",
-      "Branded face-caps",
+      "Paper bags"
+
     ],
   },
   {
@@ -68,6 +73,7 @@ export const services = [
     },
     items: [
       "Branded mugs",
+      "Branded water bottles",
       "Frames",
       "Throw pillows",
       "Wall clocks",
@@ -76,6 +82,8 @@ export const services = [
       "Tote bags",
       "Cufflinks",
       "Paper bags",
+      "Branded t-shirts",
+      "Branded face-caps",
     ],
   },
 ];
