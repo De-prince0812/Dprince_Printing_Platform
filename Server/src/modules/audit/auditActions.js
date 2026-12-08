@@ -24,6 +24,10 @@ export const AUDIT_ACTIONS = {
   SERVICE_UPDATED: "service.updated",
   SERVICE_DEACTIVATED: "service.deactivated",
   SERVICE_REACTIVATED: "service.reactivated",
+  ORDER_SUBMITTED: "order.submitted",
+  ORDER_STATUS_CHANGED: "order.status_changed",
+  ORDER_DRAFT_CREATED: "order.draft_created",
+  ORDER_DRAFT_UPDATED: "order.draft_updated",
 };
 
-export const AUDIT_TARGET_TYPES = ["User", "Business", "File", "Service"];
+export const AUDIT_TARGET_TYPES = ["User", "Business", "File", "Service", "OrderDraft", "Order"];

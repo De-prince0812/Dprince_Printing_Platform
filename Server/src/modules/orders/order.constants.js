@@ -1,4 +1,3 @@
-
 // Centralise all order-related values in one place.
 // This prevents spelling differences between models, services and routes.
 
@@ -67,3 +66,15 @@ export const ORDER_STAFF_ROLES = Object.freeze([
 
 // Keep the customer role name consistent across order services.
 export const ORDER_CUSTOMER_ROLE = "customer";
+
+// Size limits for one order. The model and the validation both read
+// these numbers, so a limit is changed in exactly one place.
+export const ORDER_LIMITS = Object.freeze({
+  MAX_ITEMS: 20,            // items (lines) in one order
+  MAX_FILES_PER_ITEM: 10,   // uploaded files attached to one item
+  MAX_SPECIFICATIONS: 20,   // key/value specification pairs per item
+  MAX_QUANTITY: 100000,     // largest quantity on one item
+  SPEC_KEY_MAX: 60,         // characters in a specification name
+  SPEC_VALUE_MAX: 300,      // characters in a specification value
+  INSTRUCTIONS_MAX: 1000,   // characters in customer instructions
+});

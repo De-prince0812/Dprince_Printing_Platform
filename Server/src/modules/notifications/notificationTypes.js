@@ -5,4 +5,12 @@
 export const NOTIFICATION_TYPES = {
   PASSWORD_CHANGED: "security.password_changed",
   PHONE_CHANGED: "security.phone_changed",
+  ORDER_SUBMITTED: "order.submitted",
+  ORDER_STATUS_CHANGED: "order.status_changed",
+
+  // Sent to the customer when their request has been received.
+  ORDER_RECEIVED: "order.received",
+  // Sent to the Secretaries (or the Admins if no Secretary exists)
+  // when a new order arrives.
+  ORDER_NEW: "order.new",
 };

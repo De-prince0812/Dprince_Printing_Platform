@@ -1,4 +1,3 @@
-
 import { ORDER_STATUSES as S } from "./order.constants.js";
 
 // This table is the central workflow permission map.
@@ -6,6 +5,9 @@ import { ORDER_STATUSES as S } from "./order.constants.js";
 // Each key is the current status.
 // Each nested key is a permitted next status.
 // Each array contains the roles allowed to perform that transition.
+//
+// SAFE BY DEFAULT: a status with no row here has no way out.
+// Later stages (payments, delivery, refunds...) add their own rows.
 //
 // Admin is included on staff-side transitions.
 // Customer decisions remain customer-only.
@@ -17,6 +19,8 @@ export const ORDER_TRANSITIONS = Object.freeze({
 
   [S.REQUESTED]: {
     [S.IN_DESIGN]: ["designer", "admin"],
+    // Cancelling before design work starts. Reason required.
+    [S.CANCELLED]: ["customer", "secretary", "admin"],
   },
 
   [S.IN_DESIGN]: {
@@ -58,9 +62,9 @@ export const ORDER_TRANSITIONS = Object.freeze({
     [S.ADMIN_REVIEW_REQUIRED]: ["admin"],
   },
 
-  // These transitions appear in the workflow map, but the generic
-  // transition service will block entry into In Production.
-  // A dedicated service must verify the actual proof and payment records.
+  // This row appears in the map, but the generic transition service
+  // REFUSES entry into In Production (see PRODUCTION_GATED_STATUSES).
+  // A dedicated service must verify the stored proof and payment records.
   [S.PAYMENT_CONFIRMED]: {
     [S.IN_PRODUCTION]: ["operator", "admin"],
   },
@@ -107,7 +111,14 @@ export const REASON_REQUIRED_STATUSES = Object.freeze([
   S.ADMIN_REVIEW_REQUIRED,
   S.PRODUCTION_ISSUE,
   S.REWORK_REQUIRED,
+  S.CANCELLED,
 ]);
+
+// MANDATORY RULE: production can never start without the exact approved
+// proof AND confirmed full payment. The generic transition service refuses
+// every move INTO these statuses. Only the dedicated production service
+// (built later) may do it, after checking the stored records.
+export const PRODUCTION_GATED_STATUSES = Object.freeze([S.IN_PRODUCTION]);
 
 // Return the permitted roles for a particular transition.
 // Return null if the transition is not in the policy table.
@@ -127,3 +138,7 @@ export const isCustomerOnlyTransition = (fromStatus, toStatus) => {
     roles[0] === "customer"
   );
 };
+
+// True when the generic service must refuse to enter this status.
+export const isProductionGatedStatus = (toStatus) =>
+  PRODUCTION_GATED_STATUSES.includes(toStatus);
