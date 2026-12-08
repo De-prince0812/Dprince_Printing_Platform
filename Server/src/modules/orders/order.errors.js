@@ -27,6 +27,13 @@ export class OrderSubmissionError extends OrderRuleError {
     this.name = "OrderSubmissionError";
   }
 }
+// Raised when a draft cannot be created, changed or deleted.
+export class OrderDraftError extends OrderRuleError {
+  constructor(message, code, statusCode = 400, details = []) {
+    super(message, code, statusCode, details);
+    this.name = "OrderDraftError";
+  }
+}
 
 // Controllers use this to recognise either kind with one check.
 export { OrderRuleError };

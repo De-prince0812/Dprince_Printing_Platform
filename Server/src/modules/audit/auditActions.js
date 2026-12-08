@@ -28,6 +28,7 @@ export const AUDIT_ACTIONS = {
   ORDER_STATUS_CHANGED: "order.status_changed",
   ORDER_DRAFT_CREATED: "order.draft_created",
   ORDER_DRAFT_UPDATED: "order.draft_updated",
+  ORDER_DRAFT_DELETED: "order.draft_deleted",
   ORDER_WALK_IN_RECORDED: "order.walk_in_recorded",
 };
 

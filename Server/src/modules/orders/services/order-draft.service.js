@@ -1,259 +1,370 @@
-
-import mongoose from "mongoose";
-
 import Order from "../models/order.model.js";
-import { ORDER_STATUSES } from "../order.constants.js";
+import Service from "../../serviceCatalogue/models/service.model.js";
+import User from "../../users/models/user.model.js";
 import { recordAudit } from "../../audit/audit.service.js";
 import { AUDIT_ACTIONS } from "../../audit/auditActions.js";
+import { runInTransaction } from "../../../utils/transaction.js";
+import {
+  ORDER_STATUSES as S,
+  ORDER_LIMITS,
+  ORDER_FULFILLMENT_METHODS,
+} from "../order.constants.js";
+import { OrderDraftError } from "../order.errors.js";
+import { looksLikeObjectId, normalizeRoles } from "../order-permissions.js";
+import { canManageDraft } from "../order-access.js";
+import { findFileProblems } from "./order-submission.service.js";
 
-const EDITABLE_DRAFT_FIELDS = [
-  "customerName",
-  "customerPhone",
-  "customerEmail",
-  "items",
-  "fulfillmentMethod",
-  "deliveryAddress",
-];
+// Drafts belong to registered customers only (D114). Everything a
+// client sends is read through the helpers below; nothing else
+// (status, order number, owner, business...) is ever copied.
 
-const PROTECTED_FIELDS = [
-  "businessId",
-  "customerId",
-  "customerType",
-  "status",
-  "statusHistory",
-  "orderNumber",
-  "orderYear",
-  "orderSequence",
-  "submittedAt",
-  "createdAt",
-  "updatedAt",
-  "_id",
-  "__v",
-];
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const has = (obj, key) => Object.hasOwn(obj, key);
+const text = (v) => (typeof v === "string" ? v : "");
+const notFound = () => new OrderDraftError("Order not found.", "ORDER_NOT_FOUND", 404);
 
-export class OrderDraftError extends Error {
-  constructor(message, status = 400, code = "ORDER_DRAFT_ERROR") {
-    super(message);
-    this.name = "OrderDraftError";
-    this.status = status;
-    this.code = code;
+const assertCustomerActor = (actor) => {
+  if (!looksLikeObjectId(actor?.id) || !looksLikeObjectId(actor?.businessId)) {
+    throw new OrderDraftError("Please sign in to manage your drafts.", "AUTHENTICATION_REQUIRED", 401);
   }
-}
+  if (!normalizeRoles(actor.roles).includes("customer")) {
+    throw new OrderDraftError("Only customers can manage order drafts.", "ORDER_DRAFT_FORBIDDEN", 403);
+  }
+};
 
-function getActorContext(actor) {
-  if (!actor?.id || !mongoose.isValidObjectId(actor.id)) {
-    throw new OrderDraftError(
-      "Please log in to manage your order drafts.",
-      401,
-      "AUTHENTICATION_REQUIRED"
+// ---------- reading the request ----------
+
+const readItems = (raw, problems) => {
+  if (!Array.isArray(raw)) {
+    problems.push({ field: "items", message: "Items must be a list." });
+    return [];
+  }
+  if (raw.length > ORDER_LIMITS.MAX_ITEMS) {
+    problems.push({ field: "items", message: `An order can have at most ${ORDER_LIMITS.MAX_ITEMS} items.` });
+    return [];
+  }
+
+  return raw.map((entry, index) => {
+    const where = `items.${index}`;
+    const item = isPlainObject(entry) ? entry : {};
+
+    // Quantity may be empty in a draft; if given it must be valid.
+    let quantity = null;
+    if (item.quantity !== undefined && item.quantity !== null && item.quantity !== "") {
+      quantity = item.quantity;
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > ORDER_LIMITS.MAX_QUANTITY) {
+        problems.push({
+          field: `${where}.quantity`,
+          message: `Quantity must be a whole number from 1 to ${ORDER_LIMITS.MAX_QUANTITY}.`,
+        });
+      }
+    }
+
+    // Specifications: fully blank rows are dropped; half-filled ones are errors.
+    const specifications = [];
+    const rawSpecs = Array.isArray(item.specifications) ? item.specifications : [];
+    rawSpecs.forEach((spec, specIndex) => {
+      const key = text(spec?.key).trim();
+      const value = text(spec?.value).trim();
+      if (!key && !value) return;
+      if (
+        !key || !value ||
+        key.length > ORDER_LIMITS.SPEC_KEY_MAX ||
+        value.length > ORDER_LIMITS.SPEC_VALUE_MAX
+      ) {
+        problems.push({
+          field: `${where}.specifications.${specIndex}`,
+          message: `Each specification needs a name (up to ${ORDER_LIMITS.SPEC_KEY_MAX} characters) and a value (up to ${ORDER_LIMITS.SPEC_VALUE_MAX}).`,
+        });
+        return;
+      }
+      specifications.push({ key, value });
+    });
+    if (specifications.length > ORDER_LIMITS.MAX_SPECIFICATIONS) {
+      problems.push({
+        field: `${where}.specifications`,
+        message: `An item can have at most ${ORDER_LIMITS.MAX_SPECIFICATIONS} specifications.`,
+      });
+    }
+
+    // Files: ids only (the real checks happen in findFileProblems).
+    const rawFiles = Array.isArray(item.files) ? item.files.map(String) : [];
+    if (rawFiles.some((id) => !looksLikeObjectId(id))) {
+      problems.push({ field: `${where}.files`, message: "A file id is not valid." });
+    }
+    const files = [...new Set(rawFiles.filter(looksLikeObjectId))];
+    if (files.length > ORDER_LIMITS.MAX_FILES_PER_ITEM) {
+      problems.push({
+        field: `${where}.files`,
+        message: `An item can have at most ${ORDER_LIMITS.MAX_FILES_PER_ITEM} files.`,
+      });
+    }
+
+    // Optional link to the catalogue.
+    let serviceId = null;
+    if (item.serviceId !== undefined && item.serviceId !== null && item.serviceId !== "") {
+      if (looksLikeObjectId(item.serviceId)) serviceId = String(item.serviceId);
+      else problems.push({ field: `${where}.serviceId`, message: "That service is not valid." });
+    }
+
+    return {
+      name: text(item.name).trim(),
+      description: text(item.description).trim(),
+      quantity,
+      specifications,
+      files,
+      serviceId,
+      serviceNameSnapshot: "",
+    };
+  });
+};
+
+// Link each item to an ACTIVE service of this business and copy its name.
+// Missing, inactive and other-business services all give the same answer.
+const resolveServices = async (businessId, items, problems) => {
+  const ids = [...new Set(items.map((i) => i.serviceId).filter(Boolean))];
+  if (ids.length === 0) return;
+
+  const services = await Service.find({ _id: { $in: ids }, businessId, isActive: true })
+    .select("name")
+    .lean();
+  const byId = new Map(services.map((s) => [String(s._id), s]));
+
+  items.forEach((item, index) => {
+    if (!item.serviceId) return;
+    const service = byId.get(item.serviceId);
+    if (!service) {
+      problems.push({ field: `items.${index}.serviceId`, message: "That service is not available." });
+      return;
+    }
+    item.serviceNameSnapshot = service.name;
+    if (!item.name) item.name = service.name; // RECOMMENDATION: default the name
+  });
+};
+
+const addressSnapshot = (a) => ({
+  label: text(a.label).trim(),
+  street: text(a.street).trim(),
+  landmark: text(a.landmark).trim(),
+  city: text(a.city).trim(),
+  state: text(a.state).trim(),
+});
+
+// A saved address (by id, from THIS customer's own list) or typed in.
+// Either way the order gets a SNAPSHOT copy.
+const readAddress = async (actor, input, problems) => {
+  if (has(input, "savedAddressId") && input.savedAddressId) {
+    if (!looksLikeObjectId(input.savedAddressId)) {
+      problems.push({ field: "savedAddressId", message: "That saved address is not valid." });
+      return null;
+    }
+    const user = await User.findOne({ _id: actor.id, businessId: actor.businessId })
+      .select("savedAddresses")
+      .lean();
+    const saved = (user?.savedAddresses ?? []).find(
+      (a) => String(a._id) === String(input.savedAddressId)
     );
+    if (!saved) {
+      problems.push({ field: "savedAddressId", message: "That saved address was not found." });
+      return null;
+    }
+    return addressSnapshot(saved);
   }
+  return isPlainObject(input.deliveryAddress) ? addressSnapshot(input.deliveryAddress) : null;
+};
 
-  if (!actor.roles?.includes("customer")) {
-    throw new OrderDraftError(
-      "Only customers can manage customer order drafts.",
-      403,
-      "ORDER_DRAFT_FORBIDDEN"
-    );
+// Returns ONLY the fields the client actually sent, cleaned.
+const buildDraftFields = async ({ actor, input }) => {
+  if (!isPlainObject(input)) {
+    throw new OrderDraftError("A valid order draft body is required.", "ORDER_DRAFT_BODY_INVALID", 400);
   }
-
-  if (!actor.businessId || !mongoose.isValidObjectId(actor.businessId)) {
-    throw new OrderDraftError(
-      "Your account is not linked to a valid business.",
-      403,
-      "BUSINESS_CONTEXT_REQUIRED"
-    );
-  }
-
-  return {
-    actorId: new mongoose.Types.ObjectId(actor.id),
-    businessId: new mongoose.Types.ObjectId(actor.businessId),
-  };
-}
-
-function readDraftFields(input) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    throw new OrderDraftError("A valid order draft body is required.");
-  }
-
-  const attemptedProtectedFields = PROTECTED_FIELDS.filter((field) =>
-    Object.hasOwn(input, field)
-  );
-
-  if (attemptedProtectedFields.length) {
-    throw new OrderDraftError(
-      `You cannot supply these fields: ${attemptedProtectedFields.join(", ")}.`,
-      400,
-      "PROTECTED_ORDER_FIELDS"
-    );
-  }
-
+  const problems = [];
   const fields = {};
 
-  for (const field of EDITABLE_DRAFT_FIELDS) {
-    if (Object.hasOwn(input, field)) {
-      fields[field] = input[field];
-    }
+  for (const key of ["customerName", "customerPhone", "customerEmail", "customerInstructions"]) {
+    if (has(input, key)) fields[key] = text(input[key]).trim();
   }
 
+  if (has(input, "fulfillmentMethod")) {
+    const method = input.fulfillmentMethod;
+    if (method === null || method === "") fields.fulfillmentMethod = null;
+    else if (ORDER_FULFILLMENT_METHODS.includes(method)) fields.fulfillmentMethod = method;
+    else problems.push({ field: "fulfillmentMethod", message: "Choose pickup or delivery." });
+  }
+
+  if (has(input, "items")) {
+    const items = readItems(input.items, problems);
+    await resolveServices(actor.businessId, items, problems);
+    problems.push(
+      ...(await findFileProblems(
+        { businessId: actor.businessId, customerId: actor.id, items },
+        null
+      ))
+    );
+    fields.items = items;
+  }
+
+  if (has(input, "savedAddressId") || has(input, "deliveryAddress")) {
+    fields.deliveryAddress = await readAddress(actor, input, problems);
+  }
+
+  if (problems.length > 0) {
+    throw new OrderDraftError("Some draft details are not valid.", "ORDER_DRAFT_INVALID", 400, problems);
+  }
   return fields;
-}
+};
 
-function assertDraftOwnership(order, context) {
-  if (
-    !order ||
-    String(order.businessId) !== String(context.businessId) ||
-    String(order.customerId) !== String(context.actorId)
-  ) {
-    throw new OrderDraftError(
-      "Order draft was not found.",
-      404,
-      "ORDER_NOT_FOUND"
+// Turn database errors into clean draft errors.
+const asDraftError = (error) => {
+  if (error?.name === "ValidationError") {
+    return new OrderDraftError(
+      "Some draft details are not valid.",
+      "ORDER_DRAFT_INVALID",
+      400,
+      Object.entries(error.errors ?? {}).map(([field, e]) => ({ field, message: e.message }))
     );
   }
-
-  if (
-    order.status !== ORDER_STATUSES.DRAFT ||
-    order.orderNumber ||
-    order.submittedAt
-  ) {
-    throw new OrderDraftError(
-      "Only an unsubmitted draft can be edited.",
-      409,
-      "ORDER_NOT_EDITABLE"
+  if (error?.name === "VersionError") {
+    return new OrderDraftError(
+      "This draft was changed elsewhere. Reload it and try again.",
+      "ORDER_DRAFT_CONFLICT",
+      409
     );
   }
-}
+  return error;
+};
 
-export async function createOrderDraft({ actor, input }) {
-  const context = getActorContext(actor);
-  const fields = readDraftFields(input);
-  const session = await mongoose.startSession();
+// Loads the customer's OWN draft. Not yours / not found: 404.
+// Yours but already submitted: 409.
+const loadOwnDraft = async (orderId, actor, session) => {
+  if (!looksLikeObjectId(orderId)) throw notFound();
 
-  let createdOrder;
+  let query = Order.findOne({ _id: orderId, businessId: actor.businessId });
+  if (session) query = query.session(session);
+  const order = await query;
+
+  if (!order || !canManageDraft(order, actor)) throw notFound();
+  if (order.status !== S.DRAFT) {
+    throw new OrderDraftError(
+      "Only an unsubmitted draft can be changed or deleted.",
+      "ORDER_NOT_EDITABLE",
+      409
+    );
+  }
+  return order;
+};
+
+// ---------- the three actions ----------
+
+export const createOrderDraft = async ({ actor, input = {} } = {}) => {
+  assertCustomerActor(actor);
+  const fields = await buildDraftFields({ actor, input });
+
+  const data = {
+    ...fields,
+    // Contact details default from the customer's profile.
+    customerName: fields.customerName ?? text(actor.name).trim(),
+    customerPhone: fields.customerPhone ?? text(actor.phone).trim(),
+    customerEmail: fields.customerEmail ?? text(actor.email).trim(),
+    businessId: actor.businessId,
+    createdBy: actor.id,
+    customerId: actor.id,
+    customerType: "registered",
+    status: S.DRAFT,
+  };
+  if (data.fulfillmentMethod === "pickup") data.deliveryAddress = null;
 
   try {
-    await session.withTransaction(async () => {
-      const [order] = await Order.create(
-        [
-          {
-            ...fields,
-            businessId: context.businessId,
-            customerId: context.actorId,
-            customerType: "registered",
-            createdBy: context.actorId,
-            status: ORDER_STATUSES.DRAFT,
-            orderNumber: null,
-            orderYear: null,
-            orderSequence: null,
-            submittedAt: null,
-            statusHistory: [],
-          },
-        ],
-        { session }
-      );
-
+    return await runInTransaction(async (session) => {
+      const [order] = await Order.create([data], { session });
       await recordAudit({
         actor,
-        businessId: context.businessId,
+        businessId: order.businessId,
         action: AUDIT_ACTIONS.ORDER_DRAFT_CREATED,
         targetType: "Order",
         targetId: order._id,
-        changes: {
-          status: ORDER_STATUSES.DRAFT,
-          itemCount: order.items?.length ?? 0,
-        },
+        changes: { status: S.DRAFT, itemCount: order.items.length },
         reason: "Customer created an order draft",
         session,
       });
-
-      createdOrder = order;
+      return order;
     });
-
-    return createdOrder;
-  } finally {
-    await session.endSession();
+  } catch (error) {
+    throw asDraftError(error);
   }
-}
+};
 
-export async function updateOrderDraft({
-  actor,
-  orderId,
-  input,
-}) {
-  const context = getActorContext(actor);
+export const updateOrderDraft = async ({ actor, orderId, input } = {}) => {
+  assertCustomerActor(actor);
+  await loadOwnDraft(orderId, actor); // 404 / 409 BEFORE judging the input
 
-  if (!mongoose.isValidObjectId(orderId)) {
-    throw new OrderDraftError(
-      "Invalid order draft ID.",
-      400,
-      "INVALID_ORDER_ID"
-    );
-  }
-
-  const fields = readDraftFields(input);
-
+  const fields = await buildDraftFields({ actor, input });
   if (Object.keys(fields).length === 0) {
-    throw new OrderDraftError(
-      "Provide at least one editable field to update.",
-      400,
-      "EMPTY_DRAFT_UPDATE"
-    );
+    throw new OrderDraftError("Send at least one field to change.", "EMPTY_DRAFT_UPDATE", 400);
   }
-
-  const session = await mongoose.startSession();
-  let updatedOrder;
 
   try {
-    await session.withTransaction(async () => {
-      const order = await Order.findOne({
-        _id: orderId,
-        businessId: context.businessId,
-        customerId: context.actorId,
-      }).session(session);
+    return await runInTransaction(async (session) => {
+      // Re-read inside the transaction.
+      const order = await loadOwnDraft(orderId, actor, session);
+      const itemCountBefore = order.items.length;
 
-      assertDraftOwnership(order, context);
-
-      const previousItemCount = order.items?.length ?? 0;
-
-      for (const [field, value] of Object.entries(fields)) {
-        order.set(field, value);
-      }
+      for (const [field, value] of Object.entries(fields)) order.set(field, value);
+      // A pickup order never keeps a delivery address.
+      if (order.fulfillmentMethod === "pickup") order.set("deliveryAddress", null);
 
       await order.save({ session });
-
       await recordAudit({
         actor,
-        businessId: context.businessId,
+        businessId: order.businessId,
         action: AUDIT_ACTIONS.ORDER_DRAFT_UPDATED,
         targetType: "Order",
         targetId: order._id,
+        // Field NAMES only: never the address text.
         changes: {
           updatedFields: Object.keys(fields),
-          itemCount: {
-            from: previousItemCount,
-            to: order.items?.length ?? 0,
-          },
+          itemCount: { from: itemCountBefore, to: order.items.length },
         },
         reason: "Customer updated an order draft",
         session,
       });
-
-      updatedOrder = order;
+      return order;
     });
-
-    return updatedOrder;
   } catch (error) {
-    if (error?.name === "VersionError") {
-      throw new OrderDraftError(
-        "This draft was changed elsewhere. Reload it before trying again.",
-        409,
-        "ORDER_DRAFT_CONFLICT"
-      );
-    }
-
-    throw error;
-  } finally {
-    await session.endSession();
+    throw asDraftError(error);
   }
-}
+};
+
+// Drafts only (the model refuses to delete anything else).
+export const deleteOrderDraft = async ({ actor, orderId } = {}) => {
+  assertCustomerActor(actor);
+
+  try {
+    return await runInTransaction(async (session) => {
+      const order = await loadOwnDraft(orderId, actor, session);
+
+      const result = await Order.deleteOne({ _id: order._id }, { session });
+      if (result.deletedCount !== 1) {
+        throw new OrderDraftError(
+          "This draft was changed elsewhere. Reload it and try again.",
+          "ORDER_DRAFT_CONFLICT",
+          409
+        );
+      }
+
+      await recordAudit({
+        actor,
+        businessId: order.businessId,
+        action: AUDIT_ACTIONS.ORDER_DRAFT_DELETED,
+        targetType: "Order",
+        targetId: order._id,
+        changes: { itemCount: order.items.length },
+        reason: "Customer deleted an order draft",
+        session,
+      });
+      return { deleted: true };
+    });
+  } catch (error) {
+    throw asDraftError(error);
+  }
+};

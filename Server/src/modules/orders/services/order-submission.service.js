@@ -34,7 +34,7 @@ export const assertSubmissionPermission = (order, actor) => {
 // Every file on the order must: exist, belong to this business and to
 // the order's customer, be a customer upload, not be attached to any
 // order yet, and not be approved-for-deletion or deleted.
-const findFileProblems = async (order, session) => {
+export const findFileProblems = async (order, session) => {
   const ids = [
     ...new Set(order.items.flatMap((item) => (item.files ?? []).map(String))),
   ];
