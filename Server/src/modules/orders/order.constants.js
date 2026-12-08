@@ -77,4 +77,8 @@ export const ORDER_LIMITS = Object.freeze({
   SPEC_KEY_MAX: 60,         // characters in a specification name
   SPEC_VALUE_MAX: 300,      // characters in a specification value
   INSTRUCTIONS_MAX: 1000,   // characters in customer instructions
+  
 });
+
+
+export const MAX_DRAFTS_PER_CUSTOMER = 6;  // number of draft orders a customer can have at once. 

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Order from "../models/order.model.js";
 import Service from "../../serviceCatalogue/models/service.model.js";
 import User from "../../users/models/user.model.js";
@@ -8,6 +9,7 @@ import {
   ORDER_STATUSES as S,
   ORDER_LIMITS,
   ORDER_FULFILLMENT_METHODS,
+  MAX_DRAFTS_PER_CUSTOMER,
 } from "../order.constants.js";
 import { OrderDraftError } from "../order.errors.js";
 import { looksLikeObjectId, normalizeRoles } from "../order-permissions.js";
@@ -23,7 +25,7 @@ const has = (obj, key) => Object.hasOwn(obj, key);
 const text = (v) => (typeof v === "string" ? v : "");
 const notFound = () => new OrderDraftError("Order not found.", "ORDER_NOT_FOUND", 404);
 
-const assertCustomerActor = (actor) => {
+export const assertCustomerActor = (actor) => {
   if (!looksLikeObjectId(actor?.id) || !looksLikeObjectId(actor?.businessId)) {
     throw new OrderDraftError("Please sign in to manage your drafts.", "AUTHENTICATION_REQUIRED", 401);
   }
@@ -215,7 +217,7 @@ const buildDraftFields = async ({ actor, input }) => {
 };
 
 // Turn database errors into clean draft errors.
-const asDraftError = (error) => {
+export const asDraftError = (error) => {
   if (error?.name === "ValidationError") {
     return new OrderDraftError(
       "Some draft details are not valid.",
@@ -232,6 +234,33 @@ const asDraftError = (error) => {
     );
   }
   return error;
+};
+
+// Enforces the 6-draft limit. Inside the transaction it first WRITES to
+// the customer's own user record: two simultaneous requests then collide
+// there, one retries, and the retry sees the right count.
+export const assertDraftCapacity = async (actor, session) => {
+  const locked = await User.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(String(actor.id)) },
+    { $inc: { draftLockCounter: 1 } },
+    { session }
+  );
+  if (locked.matchedCount !== 1) throw notFound();
+
+  const drafts = await Order.countDocuments({
+    businessId: actor.businessId,
+    customerType: "registered",
+    customerId: actor.id,
+    status: S.DRAFT,
+  }).session(session);
+
+  if (drafts >= MAX_DRAFTS_PER_CUSTOMER) {
+    throw new OrderDraftError(
+      `You can keep up to ${MAX_DRAFTS_PER_CUSTOMER} drafts. Submit or delete one first.`,
+      "DRAFT_LIMIT_REACHED",
+      409
+    );
+  }
 };
 
 // Loads the customer's OWN draft. Not yours / not found: 404.
@@ -276,6 +305,9 @@ export const createOrderDraft = async ({ actor, input = {} } = {}) => {
 
   try {
     return await runInTransaction(async (session) => {
+
+      await assertDraftCapacity(actor, session);
+      
       const [order] = await Order.create([data], { session });
       await recordAudit({
         actor,
