@@ -16,7 +16,7 @@ import fileAccessRoutes from "./modules/files/routes/file-access.routes.js";
 import publicServiceRoutes, {
   adminServiceRoutes,
 } from "./modules/serviceCatalogue/routes/service.route.js";
-import orderDraftRoutes from "./modules/orders/routes/order-draft.routes.js";
+import orderRoutes from "./modules/orders/routes/order.routes.js";
 
 // Importing the error handler middleware
 import errorHandler from "./middleware/errorHandler.js";
@@ -55,7 +55,7 @@ app.use("/api/admin/files", fileRoutes);
 app.use("/api/files", fileAccessRoutes);
 app.use("/api/services", publicServiceRoutes);
 app.use("/api/admin/services", adminServiceRoutes);
-app.use("/api/orders/drafts", orderDraftRoutes);
+app.use("/api/orders", orderRoutes);
 
 // Error handling middleware
 app.use(notFound);

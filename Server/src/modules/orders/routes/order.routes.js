@@ -1,0 +1,39 @@
+import express from "express";
+
+import authenticate from "../../../middleware/authenticate.js";
+import authorizeRoles from "../../../middleware/authorizeRoles.js";
+import { orderLimiter } from "../../../middleware/rateLimiters.js";
+import {
+  list,
+  getOne,
+  createDraft,
+  updateDraft,
+  deleteDraft,
+  submit,
+  cancel,
+  reorder,
+  recordWalkIn,
+} from "../controllers/order.controller.js";
+
+const router = express.Router();
+
+// Everyone must be signed in. The limiter runs after authenticate so
+// it can count requests per person.
+router.use(authenticate, orderLimiter);
+
+// The route roles are a first gate; the services check again.
+router.get("/", list); // what you see depends on your role
+router.post("/", authorizeRoles("customer"), createDraft);
+
+// MUST come before "/:orderId", or "walk-in" would be read as an order id.
+router.post("/walk-in", authorizeRoles("secretary", "admin"), recordWalkIn);
+
+router.get("/:orderId", getOne);
+router.patch("/:orderId", authorizeRoles("customer"), updateDraft);
+router.delete("/:orderId", authorizeRoles("customer"), deleteDraft);
+
+router.post("/:orderId/submit", authorizeRoles("customer"), submit);
+router.post("/:orderId/cancel", cancel); // the workflow table decides who may
+router.post("/:orderId/reorder", authorizeRoles("customer"), reorder);
+
+export default router;

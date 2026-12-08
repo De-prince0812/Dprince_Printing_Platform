@@ -26,6 +26,7 @@ export const passwordLimiter = rateLimit({
   },
 });
 
+// Rate limiter for file uploads to prevent abuse
 export const uploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30, // uploads per customer in that window
@@ -37,3 +38,18 @@ export const uploadLimiter = rateLimit({
     message: "Too many uploads. Please try again in a few minutes.",
   },
 });
+
+
+// Limits order requests per signed-in customer or staff member.
+export const orderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300, // order requests per person in that window
+  keyGenerator: (req) => String(req.user?.id ?? "anonymous"),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests. Please try again in a few minutes.",
+  },
+});
+
