@@ -1,4 +1,4 @@
-import Link from "next/link";
+// import Link from "next/link";
 import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { PhotoPlaceholder } from "@/components/photo-placeholder";
@@ -12,6 +12,7 @@ import {
   gallery,
   heroPhoto,
 } from "@/content/site";
+import { PlaceOrderLink } from "@/components/place-order-link";
 
 // This is the home page of the DPrince Printing Services website. It includes sections for the hero, services, pricing examples, how it works, why choose DPrince, and a gallery of photos.
 const galleryLayout = {
@@ -43,12 +44,9 @@ export default function Home() {
               </p>
 
               <div className="hero-in hero-in-4 mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/register"
-                  className="btn-lift rounded-md bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark"
-                >
-                  Create an account
-                </Link>
+                <PlaceOrderLink className="btn-lift rounded-md bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark">
+                  Place an order
+                </PlaceOrderLink>
                 <a
                   href="#services"
                   className="btn-lift rounded-md border border-zinc-300 bg-white px-5 py-3 text-sm font-semibold text-ink hover:border-brand"
@@ -253,12 +251,9 @@ export default function Home() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/register"
-                className="btn-lift rounded-md bg-accent px-5 py-3 text-sm font-semibold text-navy hover:brightness-95"
-              >
-                Create an account
-              </Link>
+              <PlaceOrderLink className="btn-lift rounded-md bg-accent px-5 py-3 text-sm font-semibold text-navy hover:brightness-70">
+                Place an order
+              </PlaceOrderLink>
               <a
                 href={site.phones[0].href}
                 className="btn-lift rounded-md border border-white/40 px-5 py-3 text-sm font-semibold hover:border-white"
