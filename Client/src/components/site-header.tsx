@@ -7,7 +7,7 @@ import { site } from "@/content/site";
 import { NotificationBell } from "@/components/notification-bell";
 
 export function SiteHeader() {
-  const { status } = useSession();
+  const { status, user } = useSession();
 
   return (
     <header className="sticky top-0 z-40">
@@ -47,6 +47,17 @@ export function SiteHeader() {
             {status === "authenticated" ? (
               <>
                 <NotificationBell />
+
+                {/* Show the "My orders" link only to users with the "customer" role. */}
+                  {user?.roles.includes("customer") && (
+                  <Link
+                    href="/orders"
+                    className="rounded-md px-3 py-2 text-sm font-semibold text-ink hover:text-brand hover:bg-zinc-60 btn-lift"
+                  >
+                    My orders
+                  </Link>
+                )}
+
                 <Link
                   href="/account"
                   className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark btn-lift"

@@ -1,19 +1,44 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+// One problem on one field, as sent by the server (e.g. { field: "items.0.quantity", message: "..." }).
+export type ApiProblem = { field: string; message: string };
+
 export class ApiError extends Error {
   status: number;
+  code?: string; // machine-readable reason, e.g. "DRAFT_LIMIT_REACHED"
+  details: ApiProblem[]; // field-by-field problems (empty if none)
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    details: ApiProblem[] = []
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
+
+export type Pagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
 
 export type ApiResponse<T> = {
   success: boolean;
   message: string;
   data: T;
+  pagination?: Pagination; // present on list responses
+};
+
+type ErrorPayload = Partial<ApiResponse<unknown>> & {
+  code?: string;
+  details?: ApiProblem[];
 };
 
 type ApiOptions = {
@@ -45,7 +70,7 @@ export async function apiRequest<T = unknown>(
     );
   }
 
-  let payload: Partial<ApiResponse<T>> | null = null;
+  let payload: (ErrorPayload & Partial<ApiResponse<T>>) | null = null;
   try {
     payload = await response.json();
   } catch {
@@ -55,7 +80,9 @@ export async function apiRequest<T = unknown>(
   if (!response.ok) {
     throw new ApiError(
       payload?.message ?? "Something went wrong. Please try again.",
-      response.status
+      response.status,
+      payload?.code,
+      Array.isArray(payload?.details) ? payload.details : []
     );
   }
 
