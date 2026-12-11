@@ -8,6 +8,7 @@ import { useSession } from "@/components/session-provider";
 import { AuthShell } from "@/components/auth-shell";
 import { PasswordInput } from "@/components/password-input";
 import { apiRequest } from "@/lib/api";
+import { readNextFromLocation, withNext } from "@/lib/redirect";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 // Same formats the backend accepts: 08012345678, +2348012345678, 2348012345678
@@ -28,11 +29,18 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The page the visitor wanted before being asked to register (or null).
+  const [next, setNext] = useState<string | null>(null);
 
-  // Already logged in? Go to the account page.
+  // Read ?next= once, in the browser.
+  useEffect(() => {
+    setNext(readNextFromLocation());
+  }, []);
+
+  // Already logged in? Go on to the wanted page.
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/account");
+      router.replace(readNextFromLocation() ?? "/account");
     }
   }, [status, router]);
 
@@ -82,7 +90,7 @@ export default function RegisterPage() {
       await login(cleanEmail, password);
       setPassword("");
       setConfirmPassword("");
-      router.replace("/account");
+      router.replace(readNextFromLocation() ?? "/account");
     } catch (err) {
       setPassword("");
       setConfirmPassword("");
@@ -99,11 +107,18 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Create an account"
-      subtitle="Please enter your details"
+      subtitle={
+        next
+          ? "Create an account to continue with your order"
+          : "Please enter your details"
+      }
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-zinc-900 underline">
+          <Link
+            href={withNext("/login", next)}
+            className="font-semibold text-zinc-900 underline"
+          >
             Log in
           </Link>
         </>
@@ -157,7 +172,7 @@ export default function RegisterPage() {
           <label htmlFor="password" className="block text-xs text-zinc-500">
             Password (at least {MIN_PASSWORD_LENGTH} characters)
           </label>
-                    <PasswordInput
+          <PasswordInput
             id="password"
             autoComplete="new-password"
             value={password}

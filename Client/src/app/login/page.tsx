@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
 import { AuthShell } from "@/components/auth-shell";
 import { PasswordInput } from "@/components/password-input";
+import { readNextFromLocation, withNext } from "@/lib/redirect";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
@@ -21,11 +22,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // The page the visitor wanted before being asked to sign in (or null).
+  const [next, setNext] = useState<string | null>(null);
 
-  // Visiting /login while already logged in? Go to the account page.
+  // Read ?next= once, in the browser.
+  useEffect(() => {
+    setNext(readNextFromLocation());
+  }, []);
+
+  // Visiting /login while already logged in? Go on to the wanted page.
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/account");
+      router.replace(readNextFromLocation() ?? "/account");
     }
   }, [status, router]);
 
@@ -48,7 +56,7 @@ export default function LoginPage() {
     try {
       await login(cleanEmail, password);
       setPassword("");
-      router.replace("/account");
+      router.replace(readNextFromLocation() ?? "/account");
     } catch (err) {
       setPassword("");
       setError(
@@ -62,11 +70,16 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Log in"
-      subtitle="Please enter your details"
+      subtitle={
+        next ? "Log in to continue with your order" : "Please enter your details"
+      }
       footer={
         <>
           Are you new?{" "}
-          <Link href="/register" className="font-semibold text-zinc-900 underline">
+          <Link
+            href={withNext("/register", next)}
+            className="font-semibold text-zinc-900 underline"
+          >
             Create an account
           </Link>
         </>
