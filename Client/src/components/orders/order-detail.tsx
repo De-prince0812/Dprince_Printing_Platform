@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { apiRequest, ApiError, type ApiProblem } from "@/lib/api";
 import { formatDateTime, type OrderDetail } from "@/lib/orders";
+import { NOTIFICATIONS_CHANGED } from "@/lib/notification-events";
 
 export function OrderDetailView() {
   const router = useRouter();
@@ -80,6 +81,7 @@ export function OrderDetailView() {
   const submitOrder = () =>
     run(async () => {
       await apiRequest(`/api/orders/${orderId}/submit`, { method: "POST" });
+      window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
       setReloadKey((k) => k + 1);
     });
 

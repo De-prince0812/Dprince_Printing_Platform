@@ -8,6 +8,8 @@ import { useSession } from "@/components/session-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { NOTIFICATIONS_CHANGED } from "@/lib/notification-events";
+import Link from "next/link";
+import { safeNextPath } from "@/lib/redirect";
 
 type NotificationItem = {
   id: string;
@@ -16,6 +18,7 @@ type NotificationItem = {
   message: string;
   isRead: boolean;
   createdAt: string;
+  link: string | null;
 };
 
 type ListResult = ApiResponse<NotificationItem[]> & {
@@ -184,16 +187,29 @@ export default function NotificationsPage() {
                   <time dateTime={item.createdAt} className="text-xs text-zinc-500">
                     {formatDate(item.createdAt)}
                   </time>
-                  {!item.isRead && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleMarkRead(item.id)}
-                      className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand disabled:opacity-60"
-                    >
-                      Mark as read
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {safeNextPath(item.link) && (
+                      <Link
+                        href={safeNextPath(item.link) ?? "/"}
+                        onClick={() => {
+                          if (!item.isRead) void handleMarkRead(item.id);
+                        }}
+                        className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
+                      >
+                        View
+                      </Link>
+                    )}
+                    {!item.isRead && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleMarkRead(item.id)}
+                        className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand disabled:opacity-60"
+                      >
+                        Mark as read
+                      </button>
+                    )}
+                  </div>
                 </div>
               </li>
             ))}

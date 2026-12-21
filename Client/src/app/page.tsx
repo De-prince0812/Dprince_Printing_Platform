@@ -18,6 +18,7 @@ import { PlaceOrderLink } from "@/components/place-order-link";
 const galleryLayout = {
   big: "col-span-2 row-span-2",
   small: "",
+  medium: "", // slot 7 used this name; "" keeps it looking exactly as it does today
   wide: "col-span-2",
 } as const;
 

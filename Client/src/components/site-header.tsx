@@ -5,6 +5,7 @@ import { useSession } from "@/components/session-provider";
 import { Wordmark } from "@/components/wordmark";
 import { site } from "@/content/site";
 import { NotificationBell } from "@/components/notification-bell";
+import { NotificationPopups } from "@/components/notification-popups";
 
 export function SiteHeader() {
   const { status, user } = useSession();
@@ -47,6 +48,7 @@ export function SiteHeader() {
             {status === "authenticated" ? (
               <>
                 <NotificationBell />
+                <NotificationPopups />
 
                 {/* Show the "My orders" link only to users with the "customer" role. */}
                   {user?.roles.includes("customer") && (

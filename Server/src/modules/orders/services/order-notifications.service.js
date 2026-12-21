@@ -29,6 +29,7 @@ export const notifyOrderReceived = async ({ order, actor, session }) => {
       type: NOTIFICATION_TYPES.ORDER_RECEIVED,
       title: "We have received your order",
       message: `Your order ${order.orderNumber} has been received.`,
+      link: `/orders/${order._id}`,
       session,
     });
   }

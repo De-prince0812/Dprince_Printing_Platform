@@ -220,4 +220,17 @@ test("a failed history write undoes everything, and the number is never reused",
   // Number 1 was used up (a gap), so the retry gets number 2.
   const retry = await submitDraftOrder({ orderId: draft._id, actor: customer });
   assert.match(retry.orderNumber, /-000002$/);
+  
+  const received = await Notification.findOne({
+    userId: customer.id,
+    type: NOTIFICATION_TYPES.ORDER_RECEIVED,
+  }).lean();
+  assert.equal(received.link, `/orders/${draft._id}`);
+
+  const staffNote = await Notification.findOne({
+    userId: secretaryA.id,
+    type: NOTIFICATION_TYPES.ORDER_NEW,
+  }).lean();
+  assert.equal(staffNote.link, null); // staff links arrive with the staff screens
 });
+  

@@ -50,6 +50,7 @@ export const services = [
       "DTF and 3D prints",
       "Roll-up banners",
       "Flyers",
+      "Monogram branding",
       "Jotters",
       "Posters",
       "Stickers",
@@ -59,7 +60,7 @@ export const services = [
       "Business cards",
       "Customized nylon",
       "Signages and billboards",
-      "Paper bags"
+      "Paper bags",
 
     ],
   },

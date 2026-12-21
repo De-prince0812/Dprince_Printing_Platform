@@ -35,6 +35,16 @@ const notificationSchema = new mongoose.Schema(
       maxlength: 300,
       immutable: true,
     },
+    // Optional page on OUR site that the notification opens, e.g. "/orders/abc".
+    // One leading slash, no spaces, no backslashes: so it can never point
+    // to another website.
+    link: {
+      type: String,
+      default: null,
+      maxlength: 200,
+      match: [/^\/(?!\/)[^\s\\]*$/, "A notification link must be a path on this site."],
+      immutable: true,
+    },
     // Empty until the person reads it. The only field that ever changes.
     readAt: {
       type: Date,

@@ -11,6 +11,7 @@ const toPublic = (n) => ({
   message: n.message,
   isRead: n.readAt !== null,
   createdAt: n.createdAt,
+  link: n.link ?? null,
 });
 
 const notFound = (res) =>
