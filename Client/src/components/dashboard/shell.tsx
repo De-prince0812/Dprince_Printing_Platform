@@ -20,7 +20,7 @@ function linksFor(roles: string[]) {
   const walkIn = { href: "/orders/new", label: "New walk-in order" };
 
   if (roles.includes("admin")) {
-    return [home, { href: "/admin/staff", label: "Staff and access" }, walkIn, alerts];
+    return [home, { href: "/admin/staff", label: "Staff and access" }, { href: "/admin/services", label: "Services" }, walkIn, alerts];
   }
   if (roles.includes("secretary")) return [home, walkIn, alerts];
   if (roles.includes("customer")) {
