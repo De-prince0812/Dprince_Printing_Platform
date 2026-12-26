@@ -4,8 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { useSession } from "@/components/session-provider";
 import { apiRequest } from "@/lib/api";
 
@@ -350,13 +348,5 @@ export default function StaffPage() {
     );
   }
 
-  return (
-    <>
-      <SiteHeader />
-      <main className="flex-1 bg-paper">
-        <div className="mx-auto max-w-4xl px-4 py-8">{content}</div>
-      </main>
-      <SiteFooter />
-    </>
-  );
+  return content;
 }
