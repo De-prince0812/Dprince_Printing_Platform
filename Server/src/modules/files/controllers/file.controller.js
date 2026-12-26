@@ -1,12 +1,20 @@
 import mongoose from "mongoose";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+
 import File from "../models/file.model.js";
-import { storeUploadedFile, UploadError } from "../services/file-storage.service.js";
+import Order from "../../orders/models/order.model.js";
+
+import {
+  storeUploadedFile,
+  UploadError,
+} from "../services/file-storage.service.js";
+
 import {
   openStoredFileDownload,
   FileDownloadError,
 } from "../services/file-download.service.js";
+
 import {
   canAccessFile,
   fileListConditions,
@@ -16,9 +24,10 @@ import {
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
-const hasRole = (user, role) => user.roles.includes(role);
+const hasRole = (user, role) =>
+  Array.isArray(user?.roles) && user.roles.includes(role);
 
-// What the outside world may see. Never the storage id.
+// What the outside world may see. Never expose the storage ID.
 const publicFile = (file, viewer) => ({
   id: file._id,
   category: file.category,
@@ -31,20 +40,52 @@ const publicFile = (file, viewer) => ({
   isApproved: file.isApproved,
   isLocked: file.isLocked,
   isSavedArtwork: file.isSavedArtwork,
-  status: file.deletionStatus === "deleted" ? "deleted" : "available",
+  status:
+    file.deletionStatus === "deleted"
+      ? "deleted"
+      : "available",
   createdAt: file.createdAt,
-  // Staff who see other people's files need to know whose they are.
+
   ...(hasRole(viewer, "admin") || hasRole(viewer, "secretary")
     ? { ownerId: file.ownerId }
     : {}),
 });
 
 const notFound = (res) =>
-  res.status(404).json({ success: false, message: "File not found." });
+  res.status(404).json({
+    success: false,
+    message: "File not found.",
+  });
+
+// Confirm that the order exists, is submitted, and belongs
+// to the Secretary's business.
+//
+// Customer type is deliberately not checked:
+// registered and walk-in orders are both eligible.
+const isEligibleOrder = async ({ user, orderId }) => {
+  if (!user?.businessId || !orderId) {
+    return false;
+  }
+
+  try {
+    const order = await Order.exists({
+      _id: orderId,
+      businessId: user.businessId,
+      submittedAt: { $ne: null },
+    });
+
+    return Boolean(order);
+  } catch {
+    return false;
+  }
+};
 
 export const uploadFile = async (req, res, next) => {
   try {
-    const record = await storeUploadedFile({ user: req.user, file: req.file });
+    const record = await storeUploadedFile({
+      user: req.user,
+      file: req.file,
+    });
 
     return res.status(201).json({
       success: true,
@@ -53,22 +94,53 @@ export const uploadFile = async (req, res, next) => {
     });
   } catch (error) {
     if (error instanceof UploadError) {
-      return res.status(error.status).json({ success: false, message: error.message });
+      return res.status(error.status).json({
+        success: false,
+        message: error.message,
+      });
     }
+
     return next(error);
   }
 };
 
 export const listFiles = async (req, res, next) => {
   try {
-    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const page = Math.max(
+      parseInt(req.query.page, 10) || 1,
+      1
+    );
+
     const limit = Math.min(
-      Math.max(parseInt(req.query.limit, 10) || DEFAULT_LIMIT, 1),
+      Math.max(
+        parseInt(req.query.limit, 10) || DEFAULT_LIMIT,
+        1
+      ),
       MAX_LIMIT
     );
 
-    // What this person may list comes from the central rules.
-    const conditions = fileListConditions(req.user);
+    let approvedOrderIds = [];
+
+    // Retrieve submitted orders in this business for the
+    // Secretary's approved-final-design section.
+    if (
+      hasRole(req.user, "secretary") &&
+      !hasRole(req.user, "admin")
+    ) {
+      const orders = await Order.find({
+        businessId: req.user.businessId,
+        submittedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean();
+
+      approvedOrderIds = orders.map((order) => order._id);
+    }
+
+    const conditions = fileListConditions(req.user, {
+      approvedOrderIds,
+    });
+
     if (conditions.length === 0) {
       return res.status(403).json({
         success: false,
@@ -82,15 +154,24 @@ export const listFiles = async (req, res, next) => {
       $or: conditions,
     };
 
-    // Only staff who see other people's files may narrow by owner.
+    // Only staff who may see other people's files can filter by owner.
     if (
       req.query.ownerId !== undefined &&
-      (hasRole(req.user, "admin") || hasRole(req.user, "secretary"))
+      (hasRole(req.user, "admin") ||
+        hasRole(req.user, "secretary"))
     ) {
       const ownerId = req.query.ownerId;
-      if (typeof ownerId !== "string" || !mongoose.isValidObjectId(ownerId)) {
-        return res.status(400).json({ success: false, message: "Invalid owner id." });
+
+      if (
+        typeof ownerId !== "string" ||
+        !mongoose.isValidObjectId(ownerId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid owner id.",
+        });
       }
+
       filter.ownerId = ownerId;
     }
 
@@ -100,6 +181,7 @@ export const listFiles = async (req, res, next) => {
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
+
       File.countDocuments(filter),
     ]);
 
@@ -107,27 +189,39 @@ export const listFiles = async (req, res, next) => {
       success: true,
       message: "Files retrieved successfully",
       data: files.map((file) => publicFile(file, req.user)),
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
 export const getFile = async (req, res, next) => {
   try {
     const { fileId } = req.params;
-    if (!mongoose.isValidObjectId(fileId)) return notFound(res);
+
+    if (!mongoose.isValidObjectId(fileId)) {
+      return notFound(res);
+    }
 
     const file = await File.findOne({
       _id: fileId,
       businessId: req.user.businessId,
     }).lean();
 
-    // A file you may not open looks exactly like a missing one.
     if (
       !file ||
-      !(await canAccessFile({ user: req.user, file, action: FILE_ACTIONS.VIEW }))
+      !(await canAccessFile({
+        user: req.user,
+        file,
+        action: FILE_ACTIONS.VIEW,
+        isEligibleOrder,
+      }))
     ) {
       return notFound(res);
     }
@@ -138,30 +232,38 @@ export const getFile = async (req, res, next) => {
       data: publicFile(file, req.user),
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
 const encodeFilename = (filename) =>
   encodeURIComponent(filename).replace(
     /[!'()*]/g,
-    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    (character) =>
+      `%${character.charCodeAt(0).toString(16).toUpperCase()}`
   );
 
 export const downloadFile = async (req, res, next) => {
   try {
     const { fileId } = req.params;
-    if (!mongoose.isValidObjectId(fileId)) return notFound(res);
+
+    if (!mongoose.isValidObjectId(fileId)) {
+      return notFound(res);
+    }
 
     const file = await File.findOne({
       _id: fileId,
       businessId: req.user.businessId,
     }).lean();
 
-    // The same central rules as listing and viewing.
     if (
       !file ||
-      !(await canAccessFile({ user: req.user, file, action: FILE_ACTIONS.DOWNLOAD }))
+      !(await canAccessFile({
+        user: req.user,
+        file,
+        action: FILE_ACTIONS.DOWNLOAD,
+        isEligibleOrder,
+      }))
     ) {
       return notFound(res);
     }
@@ -169,28 +271,37 @@ export const downloadFile = async (req, res, next) => {
     const upstream = await openStoredFileDownload(file);
 
     const filename = file.originalFilename;
+
     const fallbackFilename = filename
       .replace(/[^\x20-\x7E]/g, "_")
       .replace(/["\\]/g, "_");
 
-    // SVG can carry scripts. Never label it as an image: it is download-only.
+    // SVG files are download-only because SVG can contain scripts.
     const contentType =
-      file.fileFormat === "svg" ? "application/octet-stream" : file.mimeType;
+      file.fileFormat === "svg"
+        ? "application/octet-stream"
+        : file.mimeType;
 
     res.setHeader("Content-Type", contentType);
+
     res.setHeader(
       "Content-Disposition",
       `attachment; filename="${fallbackFilename}"; filename*=UTF-8''${encodeFilename(filename)}`
     );
+
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Pragma", "no-cache");
 
-    // Stream the file instead of loading it all into memory.
-    await pipeline(Readable.fromWeb(upstream.body), res);
+    await pipeline(
+      Readable.fromWeb(upstream.body),
+      res
+    );
   } catch (error) {
     if (error instanceof FileDownloadError) {
-      if (res.headersSent) return res.destroy(error);
+      if (res.headersSent) {
+        return res.destroy(error);
+      }
 
       return res.status(error.status).json({
         success: false,
@@ -198,7 +309,9 @@ export const downloadFile = async (req, res, next) => {
       });
     }
 
-    if (res.headersSent) return res.destroy(error);
+    if (res.headersSent) {
+      return res.destroy(error);
+    }
 
     return next(error);
   }
