@@ -1,3 +1,4 @@
+import { isAssigned } from "../../orderAssignments/services/order-assignment.service.js";
 import mongoose from "mongoose";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -216,7 +217,7 @@ export const getFile = async (req, res, next) => {
 
     if (
       !file ||
-      !(await canAccessFile({
+      !(await canAccessFile({ isAssigned,
         user: req.user,
         file,
         action: FILE_ACTIONS.VIEW,
@@ -258,7 +259,7 @@ export const downloadFile = async (req, res, next) => {
 
     if (
       !file ||
-      !(await canAccessFile({
+      !(await canAccessFile({ isAssigned,
         user: req.user,
         file,
         action: FILE_ACTIONS.DOWNLOAD,

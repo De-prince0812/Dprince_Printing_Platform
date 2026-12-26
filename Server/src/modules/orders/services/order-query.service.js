@@ -12,6 +12,8 @@ import {
   toPublicHistoryRow,
 } from "../order-presenter.js";
 
+import { getAssignedOrderIds } from "../../orderAssignments/services/order-assignment.service.js";
+
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
@@ -20,7 +22,7 @@ const notFound = () => new OrderRuleError("Order not found.", "ORDER_NOT_FOUND",
 // The orders a designer, operator or rider is assigned to.
 // Assignments arrive in checkpoint 11c; until then nobody has any.
 // This is the ONE place that will change.
-export const getAssignedOrderIds = async () => [];
+export { getAssignedOrderIds };
 
 export const listOrders = async ({ actor, query = {} } = {}) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1);

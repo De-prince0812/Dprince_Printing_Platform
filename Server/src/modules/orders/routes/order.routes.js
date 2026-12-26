@@ -15,6 +15,8 @@ import {
   recordWalkIn,
 } from "../controllers/order.controller.js";
 
+import { options, assign, start } from "../../orderAssignments/controllers/order-assignment.controller.js";
+
 const router = express.Router();
 
 // Everyone must be signed in. The limiter runs after authenticate so
@@ -35,5 +37,9 @@ router.delete("/:orderId", authorizeRoles("customer"), deleteDraft);
 router.post("/:orderId/submit", authorizeRoles("customer"), submit);
 router.post("/:orderId/cancel", cancel); // the workflow table decides who may
 router.post("/:orderId/reorder", authorizeRoles("customer"), reorder);
+
+router.get("/:orderId/assignments", authorizeRoles("secretary", "admin"), options);
+router.post("/:orderId/assignments", authorizeRoles("secretary", "admin"), assign);
+router.post("/:orderId/start-design", authorizeRoles("designer", "admin"), start);
 
 export default router;

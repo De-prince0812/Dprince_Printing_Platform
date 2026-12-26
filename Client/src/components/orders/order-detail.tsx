@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
+import { AssignmentPanel } from "@/components/orders/assignment-panel";
+import { homeFor } from "@/lib/home";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { AttachedFiles } from "@/components/orders/attached-files";
 import { apiRequest, ApiError, type ApiProblem } from "@/lib/api";
@@ -126,13 +128,14 @@ export function OrderDetailView() {
     );
   } else {
     const isDraft = order.status === "draft";
-    const canCancel = order.status === "Requested"; // the server's workflow table decides for real
-    const canReorder = !isDraft && order.customerType === "registered";
+    const canCancel = order.status === "Requested" && Boolean(user?.roles.some((r) => ["customer", "secretary", "admin"].includes(r))); // the server's workflow table decides for real
+    const canReorder = !isDraft && Boolean(user?.roles.includes("customer")) && order.customerType === "registered";
+    const isStaffView = !user?.roles.includes("customer");
 
     content = (
       <div className="space-y-5">
-        <Link href="/orders" className="text-sm font-semibold text-brand hover:underline">
-          ← My orders
+        <Link href={isStaffView ? homeFor(user?.roles) : "/orders"} className="text-sm font-semibold text-brand hover:underline">
+          {isStaffView ? "← Dashboard" : "← My orders"}
         </Link>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -229,11 +232,25 @@ export function OrderDetailView() {
                 }}
                 className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm"
               >
-                Keep my order
+                {isStaffView ? "Keep this order" : "Keep my order"}
               </button>
             </div>
           </div>
         )}
+
+        {isStaffView && (
+          <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
+            <h2 className="font-heading text-xl font-bold text-ink">Customer</h2>
+            <p className="mt-2 font-semibold text-ink">
+              {order.customerName}
+              {order.customerType === "walk_in" && <span className="font-normal text-zinc-500"> · Walk-in</span>}
+            </p>
+            <p>{order.customerPhone}</p>
+            {order.customerEmail && <p className="break-all">{order.customerEmail}</p>}
+          </section>
+        )}
+
+        <AssignmentPanel orderId={order.id} status={order.status} onChanged={() => setReloadKey((k) => k + 1)} />
 
         {/* Items */}
         <section className="rounded-lg border border-zinc-200 bg-white p-4">
@@ -275,7 +292,7 @@ export function OrderDetailView() {
             <p className="mt-2 text-sm text-zinc-600">Not chosen yet.</p>
           )}
           {order.fulfillmentMethod === "pickup" && (
-            <p className="mt-2 text-sm text-zinc-700">You will collect this order from DPrince.</p>
+            <p className="mt-2 text-sm text-zinc-700">{isStaffView ? "The customer will collect this order." : "You will collect this order from DPrince."}</p>
           )}
           {order.fulfillmentMethod === "delivery" && order.deliveryAddress && (
             <p className="mt-2 text-sm text-zinc-700">
@@ -286,7 +303,7 @@ export function OrderDetailView() {
           )}
           {order.customerInstructions && (
             <p className="mt-3 text-sm text-zinc-700">
-              <span className="font-medium">Your instructions:</span> {order.customerInstructions}
+              <span className="font-medium">{isStaffView ? "Customer’s instructions:" : "Your instructions:"}</span> {order.customerInstructions}
             </p>
           )}
         </section>

@@ -13,4 +13,5 @@ export const NOTIFICATION_TYPES = {
   // Sent to the Secretaries (or the Admins if no Secretary exists)
   // when a new order arrives.
   ORDER_NEW: "order.new",
+  ORDER_ASSIGNED: "order.assigned",
 };

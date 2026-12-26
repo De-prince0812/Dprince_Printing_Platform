@@ -22,9 +22,13 @@ export default function StaffHomePage() {
   }
 
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-sm">
-      <h1 className="font-heading text-3xl font-bold text-ink">Overview</h1>
-      <p className="mt-3 text-sm text-zinc-600">You have no assigned work yet.</p>
-    </div>
+    <OrderOverview
+      cards={[
+        { label: "Assigned to me" },
+        { label: "To start", status: "Requested" },
+        { label: "In design", status: "In Design" },
+      ]}
+      action={{ href: "/notifications", label: "Notifications" }}
+    />
   );
 }

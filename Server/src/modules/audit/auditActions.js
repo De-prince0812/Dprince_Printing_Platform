@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS = {
   ORDER_DRAFT_DELETED: "order.draft_deleted",
   ORDER_WALK_IN_RECORDED: "order.walk_in_recorded",
   ORDER_REORDERED: "order.reordered",
+  ORDER_ASSIGNED: "order.assigned",
 };
 
 export const AUDIT_TARGET_TYPES = ["User", "Business", "File", "Service", "OrderDraft", "Order"];
