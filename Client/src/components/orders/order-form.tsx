@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ItemFiles } from "@/components/orders/item-files";
 
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -179,6 +180,7 @@ export function OrderForm({ orderId }: { orderId?: string }) {
   const [error, setError] = useState("");
   const [formLoadError, setFormLoadError] = useState("");
   const [notice, setNotice] = useState("");
+  const [uploads, setUploads] = useState(0); // items still uploading
 
   const activeOrderId = orderId ?? draftId;
 
@@ -943,6 +945,17 @@ export function OrderForm({ orderId }: { orderId?: string }) {
                       </div>
                     </div>
 
+                    {mode === "customer" && (
+                      <ItemFiles
+                        itemId={item.localId}
+                        fileIds={item.fileIds}
+                        onChange={(fileIds) => updateItem(item.localId, { fileIds })}
+                        onBusyChange={(uploading) =>
+                          setUploads((n) => n + (uploading ? 1 : -1))
+                        }
+                      />
+                    )}
+
                     <div className="mt-5 border-t border-slate-200 pt-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h4 className="text-sm font-semibold text-slate-800">
@@ -1243,7 +1256,7 @@ export function OrderForm({ orderId }: { orderId?: string }) {
                   <button
                     type="button"
                     className={secondaryButton}
-                    disabled={busy}
+                    disabled={busy || uploads > 0}
                     onClick={() => void handleSaveDraft()}
                   >
                     {busy ? "Saving..." : "Save draft"}
@@ -1252,7 +1265,7 @@ export function OrderForm({ orderId }: { orderId?: string }) {
                   <button
                     type="button"
                     className={primaryButton}
-                    disabled={busy}
+                    disabled={busy || uploads > 0}
                     onClick={() => void handleSubmitDraft()}
                   >
                     {busy ? "Submitting..." : "Submit order"}
@@ -1262,7 +1275,7 @@ export function OrderForm({ orderId }: { orderId?: string }) {
                 <button
                   type="button"
                   className={primaryButton}
-                  disabled={busy}
+                  disabled={busy || uploads > 0}
                   onClick={() => void handleRecordWalkIn()}
                 >
                   {busy ? "Recording..." : "Record walk-in order"}

@@ -7,6 +7,7 @@ import { useSession } from "@/components/session-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { StatusBadge } from "@/components/orders/status-badge";
+import { AttachedFiles } from "@/components/orders/attached-files";
 import { apiRequest, ApiError, type ApiProblem } from "@/lib/api";
 import { formatDateTime, type OrderDetail } from "@/lib/orders";
 import { NOTIFICATIONS_CHANGED } from "@/lib/notification-events";
@@ -262,11 +263,7 @@ export function OrderDetailView() {
                       ))}
                     </dl>
                   )}
-                  {item.files.length > 0 && (
-                    <p className="mt-1 text-xs text-zinc-500">
-                      {item.files.length} file{item.files.length === 1 ? "" : "s"} attached
-                    </p>
-                  )}
+                  <AttachedFiles fileIds={item.files} />
                 </li>
               ))}
             </ul>
