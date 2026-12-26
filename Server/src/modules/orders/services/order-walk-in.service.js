@@ -9,15 +9,24 @@ import { looksLikeObjectId, normalizeRoles } from "../order-permissions.js";
 import { getSubmissionProblems } from "../order-validation.js";
 import { generateOrderNumber } from "./order-number.service.js";
 import { notifyOrderReceived } from "./order-notifications.service.js";
+import { resolveServices } from "./order-draft.service.js";
 
 // Only these are read from the request. Anything else (status,
-// orderNumber, businessId...) is ignored, never trusted.
+// orderNumber, businessId, serviceNameSnapshot...) is ignored, never trusted.
 const text = (value) => (typeof value === "string" ? value : "");
 
-const readItem = (raw) => {
+const readItem = (raw, index, problems) => {
   const item = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+
+  // Optional link to the catalogue (D120).
+  let serviceId = null;
+  if (item.serviceId !== undefined && item.serviceId !== null && item.serviceId !== "") {
+    if (looksLikeObjectId(item.serviceId)) serviceId = String(item.serviceId);
+    else problems.push({ field: `items.${index}.serviceId`, message: "That service is not valid." });
+  }
+
   return {
-    name: text(item.name),
+    name: text(item.name).trim(),
     description: text(item.description),
     quantity: item.quantity,
     specifications: Array.isArray(item.specifications)
@@ -25,6 +34,9 @@ const readItem = (raw) => {
       : [],
     // Walk-in orders cannot have files; validation reports any supplied.
     files: Array.isArray(item.files) ? item.files : [],
+    serviceId,
+    // Filled in from the database only, never from the request.
+    serviceNameSnapshot: "",
   };
 };
 
@@ -39,12 +51,14 @@ const readAddress = (raw) =>
       }
     : null;
 
-const readWalkInFields = (input = {}) => ({
+const readWalkInFields = (input = {}, problems) => ({
   customerName: text(input.customerName),
   customerPhone: text(input.customerPhone),
   customerEmail: text(input.customerEmail),
   customerInstructions: text(input.customerInstructions),
-  items: Array.isArray(input.items) ? input.items.map(readItem) : [],
+  items: Array.isArray(input.items)
+    ? input.items.map((raw, index) => readItem(raw, index, problems))
+    : [],
   fulfillmentMethod: typeof input.fulfillmentMethod === "string" ? input.fulfillmentMethod : null,
   deliveryAddress: readAddress(input.deliveryAddress),
 });
@@ -65,14 +79,22 @@ export const recordWalkInOrder = async ({ actor, input, now = new Date() } = {})
     );
   }
 
-  const fields = readWalkInFields(input);
+  const serviceProblems = [];
+  const fields = readWalkInFields(input, serviceProblems);
+
+  // Same rule as drafts: only an ACTIVE service of this business, and its
+  // name is copied. Runs first so a blank item name can default to it.
+  await resolveServices(actor.businessId, fields.items, serviceProblems);
 
   // Validate BEFORE using an order number.
-  const problems = getSubmissionProblems({
-    ...fields,
-    customerType: "walk_in",
-    customerId: null,
-  });
+  const problems = [
+    ...serviceProblems,
+    ...getSubmissionProblems({
+      ...fields,
+      customerType: "walk_in",
+      customerId: null,
+    }),
+  ];
   if (problems.length > 0) {
     throw new OrderSubmissionError(
       "Complete the order details before saving.",

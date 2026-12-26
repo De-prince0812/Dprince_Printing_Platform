@@ -1,9 +1,11 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
+import mongoose from "mongoose";
 
 import Order from "../models/order.model.js";
 import OrderStatusHistory from "../models/order-status-history.model.js";
 import OrderNumberCounter from "../models/order-number-counter.model.js";
+import Service from "../../serviceCatalogue/models/service.model.js";
 import AuditLog from "../../audit/models/auditLog.model.js";
 import Notification from "../../notifications/models/notification.model.js";
 import { AUDIT_ACTIONS } from "../../audit/auditActions.js";
@@ -31,6 +33,19 @@ const goodInput = (changes = {}) => ({
   fulfillmentMethod: "pickup",
   ...changes,
 });
+
+// A raw insert of only the fields the walk-in rule reads.
+const insertService = async ({ businessId, name, isActive = true }) => {
+  const _id = new mongoose.Types.ObjectId();
+  await Service.collection.insertOne({
+    _id,
+    businessId: new mongoose.Types.ObjectId(String(businessId)),
+    name,
+    slug: `test-${_id}`,
+    isActive,
+  });
+  return String(_id);
+};
 
 test("a Secretary records a complete walk-in order", async () => {
   const businessId = newId();
@@ -122,4 +137,58 @@ test("the Admin can record a walk-in order too", async () => {
   });
   assert.equal(order.status, "Requested");
   assert.equal(order.deliveryAddress.city, "Ibadan");
+});
+
+test("a walk-in item keeps its service, with the name taken from the database", async () => {
+  const businessId = newId();
+  const secretary = await insertUser({ businessId, roles: ["secretary"] });
+  const serviceId = await insertService({ businessId, name: "Flex Banner" });
+
+  const order = await recordWalkInOrder({
+    actor: secretary,
+    input: goodInput({
+      items: [{ name: "Shop sign", quantity: 1, serviceId, serviceNameSnapshot: "Fake name" }],
+    }),
+  });
+
+  const saved = await Order.findById(order._id).lean();
+  assert.equal(String(saved.items[0].serviceId), serviceId);
+  assert.equal(saved.items[0].serviceNameSnapshot, "Flex Banner");
+  assert.equal(saved.items[0].name, "Shop sign");
+});
+
+test("a blank walk-in item name defaults to the service name", async () => {
+  const businessId = newId();
+  const secretary = await insertUser({ businessId, roles: ["secretary"] });
+  const serviceId = await insertService({ businessId, name: "Flex Banner" });
+
+  const order = await recordWalkInOrder({
+    actor: secretary,
+    input: goodInput({ items: [{ name: "  ", quantity: 1, serviceId }] }),
+  });
+
+  assert.equal(order.items[0].name, "Flex Banner");
+});
+
+test("a service that cannot be used is refused and consumes no number", async () => {
+  const businessId = newId();
+  const secretary = await insertUser({ businessId, roles: ["secretary"] });
+  const inactive = await insertService({ businessId, name: "Old", isActive: false });
+  const otherBusiness = await insertService({ businessId: newId(), name: "Theirs" });
+
+  for (const serviceId of [inactive, otherBusiness, String(newId()), "not-an-id"]) {
+    await assert.rejects(
+      recordWalkInOrder({
+        actor: secretary,
+        input: goodInput({ items: [{ name: "Banner", quantity: 1, serviceId }] }),
+      }),
+      (error) =>
+        error.code === "ORDER_VALIDATION_FAILED" &&
+        error.details.some((d) => d.field === "items.0.serviceId"),
+      serviceId
+    );
+  }
+
+  assert.equal(await OrderNumberCounter.findOne({ businessId }), null);
+  assert.equal(await Order.countDocuments({ businessId }), 0);
 });

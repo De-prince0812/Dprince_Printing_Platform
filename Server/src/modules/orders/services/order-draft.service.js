@@ -123,7 +123,7 @@ const readItems = (raw, problems) => {
 
 // Link each item to an ACTIVE service of this business and copy its name.
 // Missing, inactive and other-business services all give the same answer.
-const resolveServices = async (businessId, items, problems) => {
+export const resolveServices = async (businessId, items, problems) => {
   const ids = [...new Set(items.map((i) => i.serviceId).filter(Boolean))];
   if (ids.length === 0) return;
 
