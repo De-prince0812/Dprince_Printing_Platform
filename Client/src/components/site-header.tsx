@@ -60,6 +60,15 @@ export function SiteHeader() {
                   </Link>
                 )}
 
+                {user?.roles.includes("admin") && (
+                  <Link
+                    href="/admin/staff"
+                    className="rounded-md px-3 py-2 text-sm font-semibold text-ink hover:text-brand btn-lift"
+                  >
+                    Staff
+                  </Link>
+                )}
+
                 <Link
                   href="/account"
                   className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark btn-lift"
