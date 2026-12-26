@@ -81,6 +81,7 @@ export default function Home() {
                     src={heroPhoto.src}
                     alt={heroPhoto.alt}
                     fill
+                    priority
                     sizes="(min-width: 1024px) 50vw, 100vw"
                     className="rounded-lg object-cover"
                   />

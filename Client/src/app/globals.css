@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 :root {
@@ -12,25 +13,26 @@
   /* DPrince brand palette */
   --color-brand: #1d4ed8;
   --color-brand-dark: #1e3a8a;
-  --color-accent: #facc15;
+  --color-accent: #d4af37;
   --color-navy: #0b1736;
   --color-paper: #f6f8fc;
   --color-ink: #111827;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-fraunces);
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-heading: "Fraunces Variable", Georgia, serif;
 }
 
 html {
-  scroll-padding-top: 6rem; /* keeps anchor targets clear of the sticky header */
+  scroll-padding-top: 6rem;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: "Geist Variable", system-ui, sans-serif;
 }
+
 input::-ms-reveal {
   display: none;
 }
@@ -46,6 +48,7 @@ html {
     opacity: 0;
     transform: translateY(22px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -56,14 +59,24 @@ html {
 .hero-in {
   animation: fade-up 0.7s ease-out both;
 }
-.hero-in-2 { animation-delay: 0.1s; }
-.hero-in-3 { animation-delay: 0.2s; }
-.hero-in-4 { animation-delay: 0.3s; }
-.hero-in-5 { animation-delay: 0.4s; }
 
-/* Sections: fade up as they scroll into view.
-   Only browsers that support scroll-driven animations do this.
-   The rest simply show the content, so nothing is ever hidden. */
+.hero-in-2 {
+  animation-delay: 0.1s;
+}
+
+.hero-in-3 {
+  animation-delay: 0.2s;
+}
+
+.hero-in-4 {
+  animation-delay: 0.3s;
+}
+
+.hero-in-5 {
+  animation-delay: 0.4s;
+}
+
+/* Sections: fade up as they scroll into view. */
 @supports (animation-timeline: view()) {
   .reveal {
     animation: fade-up linear both;
@@ -74,13 +87,18 @@ html {
 
 /* Buttons and cards */
 .btn-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease,
-    background-color 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
+
 .btn-lift:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 14px rgba(11, 23, 54, 0.18);
 }
+
 .btn-lift:active {
   transform: translateY(0);
 }
@@ -88,6 +106,7 @@ html {
 .card-lift {
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
+
 .card-lift:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 24px rgba(11, 23, 54, 0.12);
@@ -98,14 +117,17 @@ html {
   html {
     scroll-behavior: auto;
   }
+
   .hero-in,
   .reveal {
     animation: none;
   }
+
   .btn-lift,
   .card-lift {
     transition: none;
   }
+
   .btn-lift:hover,
   .card-lift:hover {
     transform: none;

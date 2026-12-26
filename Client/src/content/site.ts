@@ -42,7 +42,7 @@ export const services = [
     title: "Printing & Branding",
     photoLabel: "Photo: a large-format print or business cards",
      photo: {
-      src: "/service/printing.png",
+      src: "/service/printing.webp",
       alt: "Printed sticker made by DPrince",
     },
     items: [
@@ -69,7 +69,7 @@ export const services = [
     title: "Souvenirs & Gift Items",
     photoLabel: "Photo: branded mugs, frames and gift items",
     photo: {
-      src: "/service/souvenirs-1.png",
+      src: "/service/Souvenirs-1.webp",
       alt: "Branded item gifts made by DPrince",
     },
     items: [
@@ -161,21 +161,21 @@ export const gallery: GalleryItem[] = [
   {
     label: "Gallery photo 1",
     layout: "big",
-    src: "/gallery/gallery-6.png",
+    src: "/gallery/gallery-6.webp",
     alt: "Personalised name poster with a gold light background",
   },
-  { label: "Gallery photo 2", layout: "small", src: "/gallery/gallery-4.png"},
-  { label: "Gallery photo 3", layout: "small", src: "/gallery/gallery-3.png", },
-  { label: "Gallery photo 4", layout: "big", src: "/gallery/gallery-1.jpg" },
-  { label: "Gallery photo 5", layout: "small", src:"/gallery/gallery-2.jpg", },
-  { label: "Gallery photo 6", layout: "small", src: "/gallery/gallery-7.png", },
-  { label: "Gallery photo 7", layout: "medium", src: "/gallery/gallery-9.png", },
-  { label: "Gallery photo 8", layout: "small", src: "/gallery/gallery-8.png", },
-  { label: "Gallery photo 9", layout: "small", src: "/gallery/gallery-10.png", },
-  { label: "Gallery photo 10", layout: "small", src: "/gallery/gallery-11.jpg", },
+  { label: "Gallery photo 2", layout: "small", src: "/gallery/gallery-4.webp"},
+  { label: "Gallery photo 3", layout: "small", src: "/gallery/gallery-3.webp", },
+  { label: "Gallery photo 4", layout: "big", src: "/gallery/gallery-1.webp" },
+  { label: "Gallery photo 5", layout: "small", src:"/gallery/gallery-2.webp", },
+  { label: "Gallery photo 6", layout: "small", src: "/gallery/gallery-7.webp", },
+  { label: "Gallery photo 7", layout: "medium", src: "/gallery/gallery-9.webp", },
+  { label: "Gallery photo 8", layout: "small", src: "/gallery/gallery-8.webp", },
+  { label: "Gallery photo 9", layout: "small", src: "/gallery/gallery-10.webp", },
+  { label: "Gallery photo 10", layout: "small", src: "/gallery/gallery-11.webp", },
 ];
 
 export const heroPhoto: { src: string; alt: string } | null = {
-  src: "/hero.png",
+  src: "/hero.webp",
   alt: "A finished printing job made at DPrince",
 };
