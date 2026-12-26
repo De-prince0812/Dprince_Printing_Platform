@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+
 import { useSession } from "@/components/session-provider";
 
-// "Place an order" button.
-//  - Signed-in customer: straight to the new-order form.
-//  - Visitor (or while the session is still loading): to the login page,
-//    remembering where they wanted to go (/orders/new).
-//  - Staff-only accounts: nothing (the order form is for customers).
 export function PlaceOrderLink({
   className,
   children,
@@ -18,12 +14,26 @@ export function PlaceOrderLink({
 }) {
   const { status, user } = useSession();
 
-  if (status === "authenticated" && user && !user.roles.includes("customer")) {
+  if (status === "loading" || status === "updating") {
     return null;
   }
 
-  const href =
-    status === "authenticated" ? "/orders/new" : "/login?next=%2Forders%2Fnew";
+  if (status === "authenticated" && user) {
+    const canCreateOrder =
+      user.roles.includes("customer") ||
+      user.roles.includes("secretary") ||
+      user.roles.includes("admin");
+
+    if (!canCreateOrder) return null;
+
+    return (
+      <Link href="/orders/new" className={className}>
+        {children}
+      </Link>
+    );
+  }
+
+  const href = `/login?next=${encodeURIComponent("/orders/new")}`;
 
   return (
     <Link href={href} className={className}>
