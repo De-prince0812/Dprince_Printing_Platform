@@ -6,6 +6,8 @@ import { useSession } from "@/components/session-provider";
 export default function StaffHomePage() {
   const { user } = useSession();
 
+  if (!user) return <p className="text-zinc-600">Loading...</p>;
+
   if (user?.roles.includes("secretary")) {
     return (
       <OrderOverview

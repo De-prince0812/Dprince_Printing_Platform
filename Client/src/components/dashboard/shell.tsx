@@ -69,11 +69,7 @@ export function DashboardShell({
     }
   }, [status, router]);
 
-  if (status === "loading" || !user) {
-    return <p className="p-8 text-zinc-600">Loading...</p>;
-  }
-
-  if (allow && !allow.some((role) => user.roles.includes(role))) {
+  if (user && allow && !allow.some((role) => user.roles.includes(role))) {
     return (
       <div className="p-8">
         <p role="alert" className="text-red-700">You do not have access to this area.</p>
@@ -91,6 +87,7 @@ export function DashboardShell({
           <Wordmark />
         </Link>
         <div className="flex items-center gap-3">
+          {user && (<>
           <NotificationBell />
           <NotificationPopups />
           <div className="hidden text-right sm:block">
@@ -100,6 +97,7 @@ export function DashboardShell({
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent font-bold text-navy">
             {user.name.charAt(0).toUpperCase()}
           </span>
+          </>)}
         </div>
       </header>
 
@@ -107,7 +105,7 @@ export function DashboardShell({
         <aside className="rounded-2xl bg-white p-3 shadow-sm lg:w-60 lg:shrink-0">
           <nav className="flex gap-1 overflow-x-auto lg:flex-col">
             <Suspense fallback={null}>
-              <NavLinks roles={user.roles} />
+              {user && <NavLinks roles={user.roles} />}
             </Suspense>
             <button
               type="button"
