@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { AttachedFiles } from "@/components/orders/attached-files";
 import { apiRequest, ApiError, type ApiProblem } from "@/lib/api";
@@ -321,11 +319,9 @@ export function OrderDetailView() {
 
   return (
     <>
-      <SiteHeader />
       <main className="flex-1 bg-paper">
         <div className="mx-auto max-w-3xl px-4 py-8">{content}</div>
       </main>
-      <SiteFooter />
     </>
   );
 }

@@ -40,7 +40,7 @@ export default function RegisterPage() {
   // Already logged in? Go on to the wanted page.
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace(readNextFromLocation() ?? "/account");
+      router.replace(readNextFromLocation() ?? "/dashboard");
     }
   }, [status, router]);
 
@@ -90,7 +90,7 @@ export default function RegisterPage() {
       await login(cleanEmail, password);
       setPassword("");
       setConfirmPassword("");
-      router.replace(readNextFromLocation() ?? "/account");
+      router.replace(readNextFromLocation() ?? "/dashboard");
     } catch (err) {
       setPassword("");
       setConfirmPassword("");

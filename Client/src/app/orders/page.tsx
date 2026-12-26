@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { apiRequest, type Pagination } from "@/lib/api";
 import {
@@ -163,7 +161,6 @@ export default function OrdersPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="flex-1 bg-paper">
         <div className="mx-auto max-w-3xl px-4 py-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -195,7 +192,6 @@ export default function OrdersPage() {
           {content}
         </div>
       </main>
-      <SiteFooter />
     </>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { homeFor } from "@/lib/home";
 
 import { useEffect, useState } from "react";
 import type { SubmitEvent } from "react";
@@ -30,7 +31,7 @@ export default function ChangePasswordPage() {
 
     if (status === "authenticated" && user?.mustChangePassword !== true) {
       const next = readNextFromLocation();
-      router.replace(next && next !== "/change-password" ? next : "/");
+      router.replace(next && next !== "/change-password" ? next : homeFor(user?.roles));
     }
   }, [status, user, router]);
 
@@ -82,7 +83,7 @@ export default function ChangePasswordPage() {
 
       const next = readNextFromLocation();
 
-      router.replace(next && next !== "/change-password" ? next : "/");
+      router.replace(next && next !== "/change-password" ? next : homeFor(user?.roles));
     } catch (err) {
       setError(
         err instanceof Error

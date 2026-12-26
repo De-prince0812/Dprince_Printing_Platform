@@ -1,4 +1,5 @@
 "use client";
+import { homeFor } from "@/lib/home";
 
 import Link from "next/link";
 import { useSession } from "@/components/session-provider";
@@ -70,10 +71,10 @@ export function SiteHeader() {
                 )}
 
                 <Link
-                  href="/account"
+                  href={homeFor(user?.roles)}
                   className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark btn-lift"
                 >
-                  My account
+                  Dashboard
                 </Link>
               </>
             ) : status === "loading" ? null : (

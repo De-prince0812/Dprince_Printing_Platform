@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ItemFiles } from "@/components/orders/item-files";
 
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { useSession } from "@/components/session-provider";
 import { apiRequest, ApiError } from "@/lib/api";
 import type { OrderDetail } from "@/lib/orders";
@@ -641,13 +639,11 @@ export function OrderForm({ orderId }: { orderId?: string }) {
   if (loading || status === "loading" || status === "updating") {
     return (
       <>
-        <SiteHeader />
         <main className="flex-1 bg-slate-50 px-4 py-16">
           <div className="mx-auto max-w-3xl text-center text-sm text-slate-600">
             Loading order form...
           </div>
         </main>
-        <SiteFooter />
       </>
     );
   }
@@ -655,7 +651,6 @@ export function OrderForm({ orderId }: { orderId?: string }) {
   if (!user || formLoadError) {
     return (
       <>
-        <SiteHeader />
         <main className="flex-1 bg-slate-50 px-4 py-16">
           <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6">
             <h1 className="text-xl font-semibold text-slate-900">
@@ -672,14 +667,12 @@ export function OrderForm({ orderId }: { orderId?: string }) {
             </Link>
           </div>
         </main>
-        <SiteFooter />
       </>
     );
   }
 
   return (
     <>
-      <SiteHeader />
 
       <main className="flex-1 bg-slate-50 px-4 py-8 sm:px-6 lg:py-12">
         <div className="mx-auto max-w-4xl">
@@ -1300,7 +1293,6 @@ export function OrderForm({ orderId }: { orderId?: string }) {
         </div>
       </main>
 
-      <SiteFooter />
     </>
   );
 }

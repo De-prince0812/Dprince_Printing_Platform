@@ -1,4 +1,5 @@
 "use client";
+import { homeFor } from "@/lib/home";
 
 import { useEffect, useState } from "react";
 import type { SubmitEvent } from "react";
@@ -38,7 +39,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.replace(readNextFromLocation() ?? "/account");
+    router.replace(readNextFromLocation() ?? homeFor(user.roles));
   }, [status, user, router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -69,7 +70,7 @@ export default function LoginPage() {
           withNext("/change-password", readNextFromLocation())
         );
       } else {
-        router.replace(readNextFromLocation() ?? "/account");
+        router.replace(readNextFromLocation() ?? homeFor(loggedInUser.roles));
       }
     } catch (err) {
       setPassword("");

@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { ApiResponse } from "@/lib/api";
 import { useSession } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { NOTIFICATIONS_CHANGED } from "@/lib/notification-events";
 import Link from "next/link";
 import { safeNextPath } from "@/lib/redirect";
@@ -232,11 +230,9 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="flex-1 bg-paper">
         <div className="mx-auto max-w-3xl px-4 py-8">{content}</div>
       </main>
-      <SiteFooter />
     </>
   );
 }

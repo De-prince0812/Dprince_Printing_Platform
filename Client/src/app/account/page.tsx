@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 import { ProfileCard } from "@/components/account/profile-card";
 import { PasswordCard } from "@/components/account/password-card";
 import { AddressesCard } from "@/components/account/addresses-card";
@@ -71,11 +69,9 @@ export default function AccountPage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="flex-1 bg-paper">
         <div className="mx-auto max-w-3xl px-4 py-8">{content}</div>
       </main>
-      <SiteFooter />
     </>
   );
 }
