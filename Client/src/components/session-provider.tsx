@@ -1,10 +1,17 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { apiRequest, ApiError } from "@/lib/api";
+import { withNext } from "@/lib/redirect";
 
-// The SessionUser type represents the structure of the user object returned from the server after a successful login.
 export type SessionUser = {
   id: string;
   name: string;
@@ -12,24 +19,49 @@ export type SessionUser = {
   phone: string;
   roles: string[];
   businessId: string;
+  mustChangePassword?: boolean;
 };
 
-// The SessionStatus type represents the different states of the session, including loading, authenticated, unauthenticated, and error.
-type SessionStatus = "loading" | "authenticated" | "unauthenticated" | "error" | "updating";
+type SessionStatus =
+  | "loading"
+  | "authenticated"
+  | "unauthenticated"
+  | "error"
+  | "updating";
 
-
-// The SessionContextValue type defines the shape of the context value provided by the SessionProvider, including the session status, user information, and functions for logging in and out.
 type SessionContextValue = {
   status: SessionStatus;
   user: SessionUser | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
   updateUser: (user: SessionUser) => void;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-// The SessionProvider component is responsible for managing the session state and providing it to the rest of the application.
+// Keeps temporary-password users on the password-change screen.
+// It draws nothing. It is separate so that usePathname() sits inside
+// its own <Suspense>, as Cache Components requires.
+// Login handles its own redirect so that it can preserve ?next=.
+function PasswordChangeGuard() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { status, user } = useSession();
+
+  useEffect(() => {
+    if (
+      status === "authenticated" &&
+      user?.mustChangePassword === true &&
+      pathname !== "/change-password" &&
+      pathname !== "/login"
+    ) {
+      router.replace(withNext("/change-password", pathname));
+    }
+  }, [status, user, pathname, router]);
+
+  return null;
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -41,15 +73,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async function loadSession() {
       try {
         const result = await apiRequest<SessionUser>("/api/auth/me");
+
         if (cancelled) return;
+
         setUser(result.data);
         setStatus("authenticated");
       } catch (error) {
         if (cancelled) return;
+
         setUser(null);
+
         const notLoggedIn =
           error instanceof ApiError &&
           (error.status === 401 || error.status === 403);
+
         setStatus(notLoggedIn ? "unauthenticated" : "error");
       }
     }
@@ -61,39 +98,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // The login function sends a request to the server to log in the user with the provided email and password.
-  async function login(email: string, password: string) {
+  async function login(
+    email: string,
+    password: string
+  ): Promise<SessionUser> {
     const result = await apiRequest<SessionUser>("/api/auth/login", {
       method: "POST",
       body: { email, password },
     });
+
     setUser(result.data);
     setStatus("authenticated");
+
+    return result.data;
   }
 
-  // The logout function sends a request to the server to log out the user and clears the session state.
   async function logout() {
     await apiRequest("/api/auth/logout", { method: "POST" });
     setUser(null);
     setStatus("unauthenticated");
   }
 
-    function updateUser(next: SessionUser) {
+  function updateUser(next: SessionUser) {
     setUser(next);
-    }
+  }
 
   return (
-    <SessionContext value={{ status, user, login, logout, updateUser}}>
+    <SessionContext value={{ status, user, login, logout, updateUser }}>
+      <Suspense fallback={null}>
+        <PasswordChangeGuard />
+      </Suspense>
       {children}
     </SessionContext>
   );
 }
 
-// The useSession hook provides access to the session context, allowing components to access the session state and functions.
 export function useSession() {
   const context = useContext(SessionContext);
+
   if (!context) {
     throw new Error("useSession must be used inside a SessionProvider.");
   }
+
   return context;
 }

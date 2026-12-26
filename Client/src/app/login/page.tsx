@@ -16,26 +16,30 @@ const inputClass =
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status, login } = useSession();
+  const { status, user, login } = useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  // The page the visitor wanted before being asked to sign in (or null).
   const [next, setNext] = useState<string | null>(null);
 
-  // Read ?next= once, in the browser.
   useEffect(() => {
     setNext(readNextFromLocation());
   }, []);
 
-  // Visiting /login while already logged in? Go on to the wanted page.
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace(readNextFromLocation() ?? "/account");
+    if (status !== "authenticated" || !user) return;
+
+    if (user.mustChangePassword === true) {
+      router.replace(
+        withNext("/change-password", readNextFromLocation())
+      );
+      return;
     }
-  }, [status, router]);
+
+    router.replace(readNextFromLocation() ?? "/account");
+  }, [status, user, router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,16 +51,26 @@ export default function LoginPage() {
       setError("Please enter your email and password.");
       return;
     }
+
     if (!EMAIL_PATTERN.test(cleanEmail)) {
       setError("Please enter a valid email address.");
       return;
     }
 
     setSubmitting(true);
+
     try {
-      await login(cleanEmail, password);
+      const loggedInUser = await login(cleanEmail, password);
+
       setPassword("");
-      router.replace(readNextFromLocation() ?? "/account");
+
+      if (loggedInUser.mustChangePassword === true) {
+        router.replace(
+          withNext("/change-password", readNextFromLocation())
+        );
+      } else {
+        router.replace(readNextFromLocation() ?? "/account");
+      }
     } catch (err) {
       setPassword("");
       setError(
@@ -71,7 +85,9 @@ export default function LoginPage() {
     <AuthShell
       title="Log in"
       subtitle={
-        next ? "Log in to continue with your order" : "Please enter your details"
+        next
+          ? "Log in to continue with your order"
+          : "Please enter your details"
       }
       footer={
         <>
@@ -95,7 +111,7 @@ export default function LoginPage() {
             type="email"
             autoComplete="username"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
             className={inputClass}
           />
         </div>
@@ -113,7 +129,10 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
             {error}
           </p>
         )}
