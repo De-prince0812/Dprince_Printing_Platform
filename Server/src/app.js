@@ -4,6 +4,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import verifyOrigin from "./middleware/verifyOrigin.js";
 import staffRoutes from "./modules/staffs/routes/staff.routes.js";
+import customerAccountRoutes from "./modules/users/routes/customer-account.routes.js";
 
 // Importing routes
 import healthRoutes from "./routes/health.routes.js";
@@ -51,6 +52,7 @@ app.use("/api/audit-logs", auditRoutes);
 app.use("/api/account", accountRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin/staff", staffRoutes);
+app.use("/api/customers", customerAccountRoutes);
 app.use("/api/admin/files", fileRoutes);
 app.use("/api/files", fileAccessRoutes);
 app.use("/api/services", publicServiceRoutes);

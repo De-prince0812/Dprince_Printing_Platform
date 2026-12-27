@@ -19,11 +19,12 @@ function linksFor(roles: string[]) {
   const alerts = { href: "/notifications", label: "Notifications" };
   const walkIn = { href: "/orders/new", label: "New walk-in order" };
   const allOrders = { href: "/all-orders", label: "All orders" };
+  const newCustomer = { href: "/new-customer", label: "New customer" };
 
   if (roles.includes("admin")) {
-    return [home, { href: "/admin/staff", label: "Staff and access" }, { href: "/admin/services", label: "Services" }, allOrders, walkIn, alerts];
+    return [home, { href: "/admin/staff", label: "Staff and access" }, { href: "/admin/services", label: "Services" }, allOrders, walkIn, newCustomer, alerts];
   }
-  if (roles.includes("secretary")) return [home, allOrders, walkIn, alerts];
+  if (roles.includes("secretary")) return [home, allOrders, walkIn, newCustomer, alerts];
   if (roles.includes("customer")) {
     return [
       home,

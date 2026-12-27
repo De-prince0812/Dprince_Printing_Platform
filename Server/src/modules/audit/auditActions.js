@@ -5,6 +5,7 @@
 export const AUDIT_ACTIONS = {
   ADMIN_CREATED: "admin.created",
   STAFF_CREATED: "staff.created",
+  CUSTOMER_ACCOUNT_CREATED: "customer.account_created",
   STAFF_ROLES_CHANGED: "staff.roles_changed",
   CUSTOMER_SUSPENDED: "customer.suspended",
   CUSTOMER_REACTIVATED: "customer.reactivated",
