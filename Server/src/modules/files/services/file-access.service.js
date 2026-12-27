@@ -16,6 +16,7 @@ const SECRETARY_CATEGORIES = new Set([
 ]);
 
 const CUSTOMER_CATEGORIES = new Set([
+  "proof",
   "customer_upload",
   "approved_proof",
   "transfer_receipt",

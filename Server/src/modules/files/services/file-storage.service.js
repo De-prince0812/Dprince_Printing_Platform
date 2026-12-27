@@ -49,7 +49,7 @@ const removeAsset = async (publicId, resourceType) => {
   }
 };
 
-export const storeUploadedFile = async ({ user, file }) => {
+export const storeUploadedFile = async ({ user, file, record = {} }) => {
   if (!file) {
     throw new UploadError('Please choose a file to upload (form field "file").');
   }
@@ -106,6 +106,7 @@ export const storeUploadedFile = async ({ user, file }) => {
       ownerId: user.id,
       uploadedBy: user.id,
       category: "customer_upload",
+      ...record, // set by server code only, never from a request
       originalFilename,
       fileFormat,
       mimeType,

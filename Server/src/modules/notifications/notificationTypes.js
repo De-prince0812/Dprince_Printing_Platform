@@ -14,4 +14,5 @@ export const NOTIFICATION_TYPES = {
   // when a new order arrives.
   ORDER_NEW: "order.new",
   ORDER_ASSIGNED: "order.assigned",
+  ORDER_PROOF_READY: "order.proof_ready",
 };

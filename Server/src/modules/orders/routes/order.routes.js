@@ -17,6 +17,10 @@ import {
 
 import { options, assign, start } from "../../orderAssignments/controllers/order-assignment.controller.js";
 
+import { list as listProofs, send as sendProof } from "../../proofs/routes/proof.handlers.js";
+import { receiveSingleFile } from "../../files/middleware/upload.middleware.js";
+import { uploadLimiter } from "../../../middleware/rateLimiters.js";
+
 const router = express.Router();
 
 // Everyone must be signed in. The limiter runs after authenticate so
@@ -41,5 +45,8 @@ router.post("/:orderId/reorder", authorizeRoles("customer"), reorder);
 router.get("/:orderId/assignments", authorizeRoles("secretary", "admin"), options);
 router.post("/:orderId/assignments", authorizeRoles("secretary", "admin"), assign);
 router.post("/:orderId/start-design", authorizeRoles("designer", "admin"), start);
+
+router.get("/:orderId/proofs", authorizeRoles("customer", "designer", "admin"), listProofs);
+router.post("/:orderId/proofs", authorizeRoles("designer", "admin"), uploadLimiter, receiveSingleFile, sendProof);
 
 export default router;
