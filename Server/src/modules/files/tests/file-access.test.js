@@ -157,18 +157,27 @@ describe("Customer", () => {
       ),
       true
     );
+  });
 
-    assert.equal(
-      await can(
-        customer,
-        file({
-          ownerId: "customer-1",
-          category: "approved_proof",
-        }),
-        { action: FILE_ACTIONS.DOWNLOAD }
-      ),
-      true
-    );
+  it("needs a passing order check for proofs and approved proofs", async () => {
+    const customer = user(["customer"], "customer-1");
+    const broken = async () => {
+      throw new Error("Database unavailable");
+    };
+
+    for (const category of ["proof", "approved_proof"]) {
+      const target = file({ category, orderId: "order-1" });
+      const attempt = (isCustomerOrderFile) =>
+        can(customer, target, {
+          action: FILE_ACTIONS.DOWNLOAD,
+          isCustomerOrderFile,
+        });
+
+      assert.equal(await attempt(undefined), false, category);
+      assert.equal(await attempt(async () => false), false, category);
+      assert.equal(await attempt(broken), false, category);
+      assert.equal(await attempt(async () => true), true, category);
+    }
   });
 
   it("may not open another customer's files", async () => {

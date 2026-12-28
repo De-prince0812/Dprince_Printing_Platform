@@ -22,6 +22,9 @@ import {
   FILE_ACTIONS,
 } from "../services/file-access.service.js";
 
+import { isInPersonReview } from "../../proofs/services/proof.service.js";
+import { isCustomerOrderFile } from "../services/customer-order-file.service.js";
+
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
 
@@ -121,6 +124,7 @@ export const listFiles = async (req, res, next) => {
     );
 
     let approvedOrderIds = [];
+    let customerOrderIds = [];
 
     // Retrieve submitted orders in this business for the
     // Secretary's approved-final-design section.
@@ -138,8 +142,27 @@ export const listFiles = async (req, res, next) => {
       approvedOrderIds = orders.map((order) => order._id);
     }
 
+    // Customers may list proofs only from their own submitted
+    // registered orders. Walk-in orders are never included here.
+    if (
+      hasRole(req.user, "customer") &&
+      !hasRole(req.user, "admin")
+    ) {
+      const orders = await Order.find({
+        businessId: req.user.businessId,
+        customerType: "registered",
+        customerId: req.user.id,
+        submittedAt: { $ne: null },
+      })
+        .select("_id")
+        .lean();
+
+      customerOrderIds = orders.map((order) => order._id);
+    }
+
     const conditions = fileListConditions(req.user, {
       approvedOrderIds,
+      customerOrderIds,
     });
 
     if (conditions.length === 0) {
@@ -217,11 +240,12 @@ export const getFile = async (req, res, next) => {
 
     if (
       !file ||
-      !(await canAccessFile({ isAssigned,
+      !(await canAccessFile({ isAssigned, isInPersonReview,
         user: req.user,
         file,
         action: FILE_ACTIONS.VIEW,
         isEligibleOrder,
+        isCustomerOrderFile,
       }))
     ) {
       return notFound(res);
@@ -259,11 +283,12 @@ export const downloadFile = async (req, res, next) => {
 
     if (
       !file ||
-      !(await canAccessFile({ isAssigned,
+      !(await canAccessFile({ isAssigned, isInPersonReview,
         user: req.user,
         file,
         action: FILE_ACTIONS.DOWNLOAD,
         isEligibleOrder,
+        isCustomerOrderFile,
       }))
     ) {
       return notFound(res);

@@ -13,6 +13,7 @@ import { submitDraftOrder } from "../../orders/services/order-submission.service
 import { transitionOrder } from "../../orders/services/order-transition.service.js";
 import { assignStaff, startDesign } from "../../orderAssignments/services/order-assignment.service.js";
 import { canAccessFile } from "../../files/services/file-access.service.js";
+import { isCustomerOrderFile } from "../../files/services/customer-order-file.service.js";
 import { sendProof, listProofs } from "../services/proof.service.js";
 import { connectTestDatabase, buildIndexes, dropTestDatabase } from "../../../tests/database-for-tests.js";
 import { newId, insertUser } from "../../../tests/order-test-data.js";
@@ -64,7 +65,7 @@ test("the assigned designer sends a proof that the customer can open", async () 
   assert.equal(version, 1);
   assert.equal((await Order.findById(orderId).lean()).status, "Proof Sent");
   const file = await File.findById(id).lean();
-  assert.equal(await canAccessFile({ user: customer, file, action: "download" }), true);
+  assert.equal(await canAccessFile({ user: customer, file, action: "download", isCustomerOrderFile }), true);
 });
 
 test("a proof cannot be sent before design starts", async () => {
@@ -82,4 +83,28 @@ test("a revision becomes version 2 in the same group", async () => {
   assert.equal((await send()).version, 2);
   assert.deepEqual((await listProofs({ actor: customer, orderId })).map((p) => p.version), [2, 1]);
   assert.equal(new Set((await File.find({ orderId }).lean()).map((f) => String(f.versionGroupId))).size, 1);
+});
+
+test("the order check accepts only the customer's own submitted registered order", async () => {
+  const { orderId, customer, designer, send } = await setup();
+  await startDesign({ actor: designer, orderId });
+  const { id } = await send();
+  const file = await File.findById(id).lean();
+  const check = (user = customer, target = file) =>
+    isCustomerOrderFile({ user, file: target, orderId: target.orderId });
+
+  assert.equal(await check(), true);
+
+  const stranger = { id: String(newId()), businessId: customer.businessId, roles: ["customer"] };
+  assert.equal(await check(stranger, { ...file, ownerId: stranger.id }), false);
+  assert.equal(await check({ id: customer.id, businessId: newId(), roles: ["customer"] }), false);
+  assert.equal(await check(customer, { ...file, orderId: newId() }), false);
+
+  // Written straight to the collection to create states the app would not allow.
+  const order = await Order.findById(orderId).lean();
+  const set = (values) => Order.collection.updateOne({ _id: order._id }, { $set: values });
+  await set({ submittedAt: null });
+  assert.equal(await check(), false);
+  await set({ submittedAt: order.submittedAt, customerType: "walk_in" });
+  assert.equal(await check(), false);
 });

@@ -1,5 +1,5 @@
 import File from "../../files/models/file.model.js";
-import { storeUploadedFile } from "../../files/services/file-storage.service.js";
+import { storeUploadedFile, discardUnsentStoredFile } from "../../files/services/file-storage.service.js";
 import Order from "../../orders/models/order.model.js";
 import User from "../../users/models/user.model.js";
 import { recordAudit } from "../../audit/audit.service.js";
@@ -32,14 +32,37 @@ const loadForProofs = async (orderId, actor) => {
   return order;
 };
 
+export const isInPersonReview = async ({ user, file }) => {
+  const waiting = await Order.exists({
+    _id: file.orderId,
+    businessId: user.businessId,
+    customerType: "walk_in",
+    status: S.PROOF_SENT,
+  });
+  if (!waiting) return false;
+  const newest = await File.findOne({ orderId: file.orderId, category: "proof" })
+    .sort({ versionNumber: -1 }).select("_id").lean();
+  return String(newest?._id) === String(file._id);
+};
+
 const latestProof = (orderId) =>
   File.findOne({ orderId, category: { $in: PROOF_CATEGORIES } }).sort({ versionNumber: -1 });
 
 export const listProofs = async ({ actor, orderId }) => {
-  const order = await loadForProofs(orderId, actor);
-  const files = await File.find({ orderId: order._id, category: { $in: PROOF_CATEGORIES } })
-    .sort({ versionNumber: -1 })
-    .lean();
+  let order;
+  let files;
+  try {
+    order = await loadForProofs(orderId, actor);
+    files = await File.find({ orderId: order._id, category: { $in: PROOF_CATEGORIES } })
+      .sort({ versionNumber: -1 })
+      .lean();
+  } catch (error) {
+    // The Secretary's limited view: the one proof awaiting an in-person decision.
+    if (!normalizeRoles(actor.roles).includes("secretary") || !looksLikeObjectId(orderId)) throw error;
+    const newest = await latestProof(orderId).lean();
+    if (!newest || !(await isInPersonReview({ user: actor, file: newest }))) throw error;
+    files = [newest];
+  }
   return files.map((file) => ({
     id: String(file._id),
     version: file.versionNumber,
@@ -74,42 +97,60 @@ export const sendProof = async ({ actor, orderId, file, store = storeUploadedFil
     },
   });
 
-  return runInTransaction(async (session) => {
-    const fresh = await Order.findById(order._id).session(session);
-    const proof = await File.findById(stored._id).session(session);
-    proof.category = "proof";
-    proof.orderId = fresh._id;
-    proof.versionGroupId = previous?.versionGroupId ?? proof._id;
-    await proof.save({ session });
+  try {
+    return await runInTransaction(async (session) => {
+      const fresh = await Order.findById(order._id).session(session);
+      const proof = await File.findById(stored._id).session(session);
+      proof.category = "proof";
+      proof.orderId = fresh._id;
+      proof.versionGroupId = previous?.versionGroupId ?? proof._id;
+      await proof.save({ session });
 
-    await applyOrderTransition({ order: fresh, toStatus: S.PROOF_SENT, actor, session });
-    await recordAudit({
-      actor,
-      businessId: fresh.businessId,
-      action: AUDIT_ACTIONS.ORDER_PROOF_SENT,
-      targetType: "Order",
-      targetId: fresh._id,
-      changes: { proofVersion: version },
-      reason: "Proof sent for review",
-      session,
-    });
-
-    // Online customers are told; for walk-ins the Secretaries arrange the review.
-    const recipients = fresh.customerId
-      ? [fresh.customerId]
-      : (await User.find({ businessId: fresh.businessId, isActive: true, roles: "secretary" })
-          .select("_id").session(session).lean()).map((u) => u._id);
-    for (const userId of recipients) {
-      await createNotification({
-        userId,
+      await applyOrderTransition({ order: fresh, toStatus: S.PROOF_SENT, actor, session });
+      await recordAudit({
+        actor,
         businessId: fresh.businessId,
-        type: NOTIFICATION_TYPES.ORDER_PROOF_READY,
-        title: "Proof ready for review",
-        message: `Proof version ${version} for order ${fresh.orderNumber} is ready.`,
-        link: `/orders/${fresh._id}`,
+        action: AUDIT_ACTIONS.ORDER_PROOF_SENT,
+        targetType: "Order",
+        targetId: fresh._id,
+        changes: { proofVersion: version },
+        reason: "Proof sent for review",
         session,
       });
+
+      // Online customers are told; for walk-ins the Secretaries arrange the review.
+      const recipients = fresh.customerId
+        ? [fresh.customerId]
+        : (await User.find({ businessId: fresh.businessId, isActive: true, roles: "secretary" })
+            .select("_id").session(session).lean()).map((u) => u._id);
+      for (const userId of recipients) {
+        await createNotification({
+          userId,
+          businessId: fresh.businessId,
+          type: NOTIFICATION_TYPES.ORDER_PROOF_READY,
+          title: "Proof ready for review",
+          message: `Proof version ${version} for order ${fresh.orderNumber} is ready.`,
+          link: `/orders/${fresh._id}`,
+          session,
+        });
+      }
+      return { id: String(proof._id), version };
+    });
+  } catch (error) {
+    // Preserve the original transaction error if cleanup itself fails.
+    try {
+      await discardUnsentStoredFile({
+        fileId: stored._id,
+        businessId: order.businessId,
+        uploaderId: actor.id,
+      });
+    } catch (cleanupError) {
+      console.error(
+        "[proofs] Failed to clean up an unsent proof file:",
+        cleanupError?.message
+      );
     }
-    return { id: String(proof._id), version };
-  });
+
+    throw error;
+  }
 };

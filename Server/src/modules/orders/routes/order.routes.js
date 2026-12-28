@@ -21,6 +21,8 @@ import { list as listProofs, send as sendProof } from "../../proofs/routes/proof
 import { receiveSingleFile } from "../../files/middleware/upload.middleware.js";
 import { uploadLimiter } from "../../../middleware/rateLimiters.js";
 
+import { decide as decideOnProof } from "../../proofs/routes/proof.handlers.js";
+
 const router = express.Router();
 
 // Everyone must be signed in. The limiter runs after authenticate so
@@ -46,7 +48,9 @@ router.get("/:orderId/assignments", authorizeRoles("secretary", "admin"), option
 router.post("/:orderId/assignments", authorizeRoles("secretary", "admin"), assign);
 router.post("/:orderId/start-design", authorizeRoles("designer", "admin"), start);
 
-router.get("/:orderId/proofs", authorizeRoles("customer", "designer", "admin"), listProofs);
+router.get("/:orderId/proofs", authorizeRoles("customer", "secretary", "designer", "admin"), listProofs);
 router.post("/:orderId/proofs", authorizeRoles("designer", "admin"), uploadLimiter, receiveSingleFile, sendProof);
+
+router.post("/:orderId/proofs/:proofId/decision", authorizeRoles("customer", "secretary"), decideOnProof);
 
 export default router;

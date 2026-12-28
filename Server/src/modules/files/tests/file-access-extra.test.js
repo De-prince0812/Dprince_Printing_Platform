@@ -438,3 +438,20 @@ describe("listing and direct-access agreement", () => {
     );
   });
 });
+
+describe("customer proof listing", () => {
+  it("lists proofs only for the supplied customer order IDs", () => {
+    const conditions = fileListConditions(user(["customer"], "customer-1"), {
+      customerOrderIds: ["my-order"],
+    });
+
+    for (const category of ["proof", "approved_proof"]) {
+      assert.equal(isListed(file({ category, orderId: "my-order" }), conditions), true, category);
+      assert.equal(isListed(file({ category, orderId: "other-order" }), conditions), false, category);
+    }
+
+    for (const category of ["design", "production_file"]) {
+      assert.equal(isListed(file({ category, orderId: "my-order" }), conditions), false, category);
+    }
+  });
+});

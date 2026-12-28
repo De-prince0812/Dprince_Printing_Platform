@@ -122,3 +122,33 @@ export const storeUploadedFile = async ({ user, file, record = {} }) => {
     throw error;
   }
 };
+
+// Deletes only a newly uploaded, unlinked, unapproved design file.
+// A file already converted into a proof cannot match this filter.
+export const discardUnsentStoredFile = async ({
+  fileId,
+  businessId,
+  uploaderId,
+}) => {
+  if (!fileId || !businessId || !uploaderId) {
+    return false;
+  }
+
+  const record = await File.findOneAndDelete({
+    _id: fileId,
+    businessId,
+    uploadedBy: uploaderId,
+    category: "design",
+    orderId: null,
+    isApproved: false,
+    isLocked: false,
+    approvalId: null,
+  });
+
+  if (!record) {
+    return false;
+  }
+
+  await removeAsset(record.storagePublicId, record.resourceType);
+  return true;
+};

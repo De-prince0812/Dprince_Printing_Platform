@@ -15,13 +15,6 @@ const SECRETARY_CATEGORIES = new Set([
   "transfer_receipt",
 ]);
 
-const CUSTOMER_CATEGORIES = new Set([
-  "proof",
-  "customer_upload",
-  "approved_proof",
-  "transfer_receipt",
-]);
-
 const DESIGNER_CATEGORIES = new Set([
   "customer_upload",
   "design",
@@ -69,11 +62,13 @@ const checkEligibleOrder = async (isEligibleOrder, details) => {
 };
 
 export const canAccessFile = async ({
+  isInPersonReview,
   user,
   file,
   action = FILE_ACTIONS.VIEW,
   isAssigned,
   isEligibleOrder,
+  isCustomerOrderFile,
 } = {}) => {
   if (!user || !file || !user.businessId || !Array.isArray(user.roles)) {
     return false;
@@ -110,12 +105,32 @@ export const canAccessFile = async ({
     return true;
   }
 
-  // Customers can access only their own permitted files.
+  // Customers can access their own uploads and receipts.
+  // Proof access requires verification against their submitted registered order.
   if (hasRole(user, "customer")) {
-    return (
-      sameId(file.ownerId, user.id) &&
-      CUSTOMER_CATEGORIES.has(file.category)
-    );
+    if (!sameId(file.ownerId, user.id)) {
+      return false;
+    }
+
+    if (
+      file.category === "customer_upload" ||
+      file.category === "transfer_receipt"
+    ) {
+      return true;
+    }
+
+    if (
+      file.category === "proof" ||
+      file.category === "approved_proof"
+    ) {
+      return checkEligibleOrder(isCustomerOrderFile, {
+        user,
+        file,
+        orderId: file.orderId,
+      });
+    }
+
+    return false;
   }
 
   // Secretary's ordinary access remains limited to uploads and receipts.
@@ -143,6 +158,15 @@ export const canAccessFile = async ({
       user,
       orderId: file.orderId,
     });
+  }
+
+  if (
+    hasRole(user, "secretary") &&
+    file.category === "proof" &&
+    file.orderId &&
+    (await checkEligibleOrder(isInPersonReview, { user, file }))
+  ) {
+    return true;
   }
 
   // Designer access is limited to assigned orders.
@@ -186,7 +210,7 @@ export const canAccessFile = async ({
 
 export const fileListConditions = (
   user,
-  { approvedOrderIds = [] } = {}
+  { approvedOrderIds = [], customerOrderIds = [] } = {}
 ) => {
   if (!user || !Array.isArray(user.roles)) {
     return [];
@@ -197,12 +221,25 @@ export const fileListConditions = (
   }
 
   if (hasRole(user, "customer")) {
-    return [
+    const conditions = [
       {
         ownerId: user.id,
-        category: { $in: [...CUSTOMER_CATEGORIES] },
+        category: { $in: ["customer_upload", "transfer_receipt"] },
       },
     ];
+
+    if (
+      Array.isArray(customerOrderIds) &&
+      customerOrderIds.length > 0
+    ) {
+      conditions.push({
+        ownerId: user.id,
+        category: { $in: ["proof", "approved_proof"] },
+        orderId: { $in: customerOrderIds },
+      });
+    }
+
+    return conditions;
   }
 
   const conditions = [];

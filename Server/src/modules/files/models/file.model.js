@@ -133,6 +133,9 @@ const fileSchema = new mongoose.Schema(
       default: false,
     },
 
+    // The decision record. A walk-in approval has this but no approver account.
+    approvalId: { type: mongoose.Schema.Types.ObjectId, ref: "ProofApproval", default: null },
+
     approvedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -229,7 +232,7 @@ fileSchema.pre("validate", function () {
 
 // Keep approval and locking records consistent.
 fileSchema.pre("validate", function () {
-  if (this.isApproved && (!this.approvedBy || !this.approvedAt)) {
+  if (this.isApproved && ((!this.approvedBy && !this.approvalId) || !this.approvedAt)) {
     this.invalidate(
       "isApproved",
       "An approved file must have an approver and approval timestamp."

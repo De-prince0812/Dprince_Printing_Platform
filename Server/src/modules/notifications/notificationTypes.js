@@ -15,4 +15,6 @@ export const NOTIFICATION_TYPES = {
   ORDER_NEW: "order.new",
   ORDER_ASSIGNED: "order.assigned",
   ORDER_PROOF_READY: "order.proof_ready",
+  ORDER_PROOF_APPROVED: "order.proof_approved",
+  ORDER_PROOF_CHANGES: "order.proof_changes",
 };
