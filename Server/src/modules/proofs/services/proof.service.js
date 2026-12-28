@@ -57,10 +57,12 @@ export const listProofs = async ({ actor, orderId }) => {
       .sort({ versionNumber: -1 })
       .lean();
   } catch (error) {
-    // The Secretary's limited view: the one proof awaiting an in-person decision.
+    // The Secretary's limited view: the approved proof, or a walk-in's proof awaiting a decision.
     if (!normalizeRoles(actor.roles).includes("secretary") || !looksLikeObjectId(orderId)) throw error;
-    const newest = await latestProof(orderId).lean();
-    if (!newest || !(await isInPersonReview({ user: actor, file: newest }))) throw error;
+    const newest = await latestProof(orderId).where({ businessId: actor.businessId }).lean();
+    // The approved proof stays available to the Secretary afterwards.
+    const approved = newest?.category === "approved_proof" && newest.isApproved && newest.isLocked;
+    if (!newest || (!approved && !(await isInPersonReview({ user: actor, file: newest })))) throw error;
     files = [newest];
   }
   return files.map((file) => ({

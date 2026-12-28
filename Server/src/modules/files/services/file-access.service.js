@@ -182,6 +182,18 @@ export const canAccessFile = async ({
     });
   }
 
+  // The assigned designer may also open the approved, locked proof.
+  if (
+    hasRole(user, "designer") &&
+    file.category === "approved_proof" &&
+    file.isApproved === true &&
+    file.isLocked === true &&
+    file.orderId &&
+    (await checkAssignment(isAssigned, { user, orderId: file.orderId, role: "designer" }))
+  ) {
+    return true;
+  }
+
   // Operator access is limited to assigned orders.
   if (
     hasRole(user, "operator") &&

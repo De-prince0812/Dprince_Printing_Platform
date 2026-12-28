@@ -18,7 +18,8 @@ export function AssignmentPanel({ orderId, status, onChanged }: {
   const roles = user?.roles ?? [];
   const manages = (roles.includes("secretary") || roles.includes("admin")) &&
     ["Requested", "In Design", "Proof Sent", "Changes Requested"].includes(status);
-  const canStart = (roles.includes("designer") || roles.includes("admin")) && status === "Requested";
+  const canStart = (roles.includes("designer") || roles.includes("admin")) &&
+    (status === "Requested" || status === "Changes Requested");
 
   const [options, setOptions] = useState<Options | null>(null);
   const [chosen, setChosen] = useState("");

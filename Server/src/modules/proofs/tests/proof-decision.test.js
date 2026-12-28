@@ -12,7 +12,7 @@ import Notification from "../../notifications/models/notification.model.js";
 import { recordWalkInOrder } from "../../orders/services/order-walk-in.service.js";
 import { assignStaff, startDesign } from "../../orderAssignments/services/order-assignment.service.js";
 import { canAccessFile } from "../../files/services/file-access.service.js";
-import { sendProof, isInPersonReview } from "../services/proof.service.js";
+import { sendProof, listProofs, isInPersonReview } from "../services/proof.service.js";
 import { decideProof } from "../services/proof-decision.service.js";
 import { connectTestDatabase, buildIndexes, dropTestDatabase } from "../../../tests/database-for-tests.js";
 import { newId, insertUser } from "../../../tests/order-test-data.js";
@@ -86,4 +86,13 @@ test("a decision cannot be repeated or altered", async () => {
   await decide(secretary, { decision: "approved", confirmed: true });
   await assert.rejects(decide(secretary, { decision: "approved", confirmed: true }), { code: "DECISION_STAGE" });
   await assert.rejects(ProofApproval.updateOne({}, { reason: "edited" }), /cannot be changed/);
+});
+
+test("the Secretary still sees the proof after it is approved", async () => {
+  const { orderId, secretary, decide } = await setup();
+  await decide(secretary, { decision: "approved", confirmed: true });
+  const proofs = await listProofs({ actor: secretary, orderId });
+  assert.deepEqual(proofs.map((p) => [p.version, p.approved]), [[1, true]]);
+  await assert.rejects(listProofs({ actor: { ...secretary, id: secretary.id, businessId: newId(), roles: ["secretary"] }, orderId }),
+    { code: "ORDER_NOT_FOUND" });
 });

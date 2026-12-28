@@ -505,7 +505,16 @@ describe("Designer", () => {
     );
   });
 
-  it("may not open approved proofs or production files", async () => {
+  it("may open the locked approved proof of an assigned order only", async () => {
+    const approved = (orderId) =>
+      file({ category: "approved_proof", orderId, isApproved: true, isLocked: true });
+    const options = { isAssigned: checker, action: FILE_ACTIONS.DOWNLOAD };
+
+    assert.equal(await can(designer, approved("order-1"), options), true);
+    assert.equal(await can(designer, approved("order-2"), options), false);
+  });
+
+  it("may not open unlocked approved proofs or production files", async () => {
     for (const category of [
       "approved_proof",
       "production_file",
