@@ -86,6 +86,7 @@ export const storeUploadedFile = async ({ user, file, record = {} }) => {
       resource_type: resourceType,
       type: "authenticated", // private: only signed requests can fetch it
       public_id: publicId,
+      timeout: 180000, // 3 minutes, for slow connections
       unique_filename: false,
       overwrite: false,
     });

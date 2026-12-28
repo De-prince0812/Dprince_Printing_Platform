@@ -59,7 +59,6 @@ export function ProofPanel({ order, onChanged }: { order: OrderDetail; onChanged
       setMessage(await work());
       setReason("");
       setConfirmed(false);
-      setFile(null);
       window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Something went wrong.");
@@ -80,6 +79,7 @@ export function ProofPanel({ order, onChanged }: { order: OrderDetail; onChanged
     void run(async () => {
       const res = await apiRequest(`/api/orders/${order.id}/proofs`, { method: "POST", body });
       form.reset();
+      setFile(null);
       return res.message;
     });
   }

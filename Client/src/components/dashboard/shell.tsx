@@ -112,7 +112,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={async () => {
-                await logout();
+                try { await logout(); } catch { window.alert("Could not log out. Check your connection and try again."); return; }
                 window.location.assign("/"); // full reload clears all page state
               }}
               className={`${linkClass} text-left text-red-700 hover:bg-red-50 lg:mt-4`}
