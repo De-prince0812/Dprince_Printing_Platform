@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useSession } from "@/components/session-provider";
 import { AssignmentPanel } from "@/components/orders/assignment-panel";
 import { ProofPanel } from "@/components/orders/proof-panel";
+import { QuotationPanel } from "@/components/orders/quotation-panel";
 import { homeFor } from "@/lib/home";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { AttachedFiles } from "@/components/orders/attached-files";
@@ -254,6 +255,8 @@ export function OrderDetailView() {
         <AssignmentPanel orderId={order.id} status={order.status} onChanged={() => setReloadKey((k) => k + 1)} />
 
         <ProofPanel order={order} onChanged={() => setReloadKey((k) => k + 1)} />
+
+        <QuotationPanel order={order} onChanged={() => setReloadKey((k) => k + 1)} />
 
         {/* Items */}
         <section className="rounded-lg border border-zinc-200 bg-white p-4">
