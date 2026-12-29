@@ -36,6 +36,11 @@ export const AUDIT_ACTIONS = {
   ORDER_PROOF_SENT: "order.proof_sent",
   ORDER_PROOF_APPROVED: "order.proof_approved",
   ORDER_PROOF_CHANGES: "order.proof_changes",
+  QUOTATION_SENT: "quotation.sent",
+  QUOTATION_WITHDRAWN: "quotation.withdrawn",
+  QUOTATION_ACCEPTED: "quotation.accepted",
+  QUOTATION_REJECTED: "quotation.rejected",
+  ORDER_RETURNED_TO_DESIGN: "order.returned_to_design",
 };
 
 export const AUDIT_TARGET_TYPES = ["User", "Business", "File", "Service", "OrderDraft", "Order"];
