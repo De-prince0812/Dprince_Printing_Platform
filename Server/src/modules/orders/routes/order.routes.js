@@ -25,6 +25,9 @@ import { decide as decideOnProof } from "../../proofs/routes/proof.handlers.js";
 
 import * as quotes from "../../quotations/routes/quotation.handlers.js";
 
+import * as payments from "../../payments/routes/payment.handlers.js";
+import { receiveReceipt } from "../../files/middleware/upload.middleware.js";
+
 const router = express.Router();
 
 // Everyone must be signed in. The limiter runs after authenticate so
@@ -63,5 +66,8 @@ router.post("/:orderId/quotations", quoteStaff, quotes.send);
 router.post("/:orderId/quotations/withdraw", quoteStaff, quotes.withdraw);
 router.post("/:orderId/quotations/return-to-design", quoteStaff, quotes.returnToDesign);
 router.post("/:orderId/quotations/:version/decision", quoteDeciders, quotes.decide);
+
+router.get("/:orderId/payments", authorizeRoles("customer", "secretary", "admin"), payments.list);
+router.post("/:orderId/payments", authorizeRoles("customer", "secretary"), uploadLimiter, receiveReceipt, payments.submit);
 
 export default router;

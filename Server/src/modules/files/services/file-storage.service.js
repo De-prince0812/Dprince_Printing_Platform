@@ -124,12 +124,13 @@ export const storeUploadedFile = async ({ user, file, record = {} }) => {
   }
 };
 
-// Deletes only a newly uploaded, unlinked, unapproved design file.
+// Deletes only a newly uploaded, unlinked, unapproved file (a design unless said otherwise).
 // A file already converted into a proof cannot match this filter.
 export const discardUnsentStoredFile = async ({
   fileId,
   businessId,
   uploaderId,
+  category = "design",
 }) => {
   if (!fileId || !businessId || !uploaderId) {
     return false;
@@ -139,7 +140,7 @@ export const discardUnsentStoredFile = async ({
     _id: fileId,
     businessId,
     uploadedBy: uploaderId,
-    category: "design",
+    category,
     orderId: null,
     isApproved: false,
     isLocked: false,

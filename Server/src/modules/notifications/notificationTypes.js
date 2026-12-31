@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = {
   ORDER_PROOF_READY: "order.proof_ready",
   ORDER_PROOF_APPROVED: "order.proof_approved",
   ORDER_PROOF_CHANGES: "order.proof_changes",
+  ORDER_PAYMENT_SUBMITTED: "order.payment_submitted",
   ORDER_QUOTE_SENT: "order.quote_sent",
   ORDER_QUOTE_WITHDRAWN: "order.quote_withdrawn",
   ORDER_QUOTE_DECIDED: "order.quote_decided",

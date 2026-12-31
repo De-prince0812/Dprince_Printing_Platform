@@ -7,15 +7,15 @@ export const TOO_LARGE_MESSAGE =
 // Room for the multipart wrapping around the file itself.
 const MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 100_000;
 
-const upload = multer({
+const makeUpload = (fields) => multer({
   storage: multer.memoryStorage(),
   limits: {
     // One byte of headroom, so our own check can apply the exact rule
     // (more than 10,000,000 bytes is too large).
     fileSize: MAX_UPLOAD_BYTES + 1,
     files: 1,
-    fields: 2,
-    parts: 3,
+    fields,
+    parts: fields + 1,
     fieldSize: 1024,
   },
 });
@@ -34,7 +34,7 @@ const fixFilenameEncoding = (name) => {
   return repaired.includes("\uFFFD") ? name : repaired;
 };
 
-export const receiveSingleFile = (req, res, next) => {
+const singleFile = (upload) => (req, res, next) => {
   // Refuse an obviously oversized upload before reading any of it.
   const declared = Number(req.headers["content-length"]);
   if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) {
@@ -67,3 +67,7 @@ export const receiveSingleFile = (req, res, next) => {
     return next(error);
   });
 };
+
+export const receiveSingleFile = singleFile(makeUpload(2));
+// A payment receipt comes with the transfer details in the same request.
+export const receiveReceipt = singleFile(makeUpload(12));

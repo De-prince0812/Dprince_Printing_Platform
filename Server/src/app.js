@@ -18,6 +18,7 @@ import publicServiceRoutes, {
   adminServiceRoutes,
 } from "./modules/serviceCatalogue/routes/service.route.js";
 import orderRoutes from "./modules/orders/routes/order.routes.js";
+import bankAccountRoutes from "./modules/payments/routes/bank-account.routes.js";
 
 // Importing the error handler middleware
 import errorHandler from "./middleware/errorHandler.js";
@@ -58,6 +59,7 @@ app.use("/api/files", fileAccessRoutes);
 app.use("/api/services", publicServiceRoutes);
 app.use("/api/admin/services", adminServiceRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payment-accounts", bankAccountRoutes);
 
 // Error handling middleware
 app.use(notFound);
